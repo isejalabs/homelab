@@ -18,7 +18,7 @@ The bridge to 1Password, the source of truth for every in-cluster secret that is
 ## Where it is used
 
 - **Used by**: the External Secrets Operator, through the `ClusterSecretStore` (vault `K8S`, host `http://onepassword-connect.external-secrets.svc.cluster.local`), and so by every `ExternalSecret` in the cluster.
-- **Depends on**: the Secrets `onepassword-connect-credentials-secret` (the Connect server's credentials file) and `onepassword-connect-vault-secret` (the API token). `just bootstrap::cluster` creates them with `op inject` from [`k8s/bootstrap/kustomize/personal/external-secrets/`](../../../bootstrap/kustomize/personal/external-secrets/s3cr3t.yaml); afterwards the two `ExternalSecret`s here take them over from the 1Password item `1password`. Bootstrap walkthrough: [`k8s/bootstrap/README.md`](../../../bootstrap/README.md).
+- **Depends on**: the Secrets `onepassword-connect-credentials-secret` (the Connect server's credentials file) and `onepassword-connect-vault-secret` (the API token). `just bootstrap::cluster` creates them with `op inject` from [`k8s/bootstrap/kustomize/personal/external-secrets/`](../../../bootstrap/kustomize/personal/external-secrets/s3cr3t.yaml); afterwards the two `ExternalSecret`s here take them over from the 1Password item `1password`. Bootstrap walkthrough: [`k8s/bootstrap/README.md`](../../../bootstrap/README.md). [`reloader`](../../reloader/reloader/README.md) restarts the server when a `Secret` it references changes (annotation in [`base/helmrelease.yaml`](base/helmrelease.yaml)).
 
 ## Access
 

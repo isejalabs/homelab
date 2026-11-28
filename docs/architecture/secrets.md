@@ -227,6 +227,10 @@ spec:
 
 Today this is used to bootstrap Connect's own credentials (the `ExternalSecret`s in [`k8s/infra/external-secrets/onepassword-connect/base/externalsecret.yaml`](../../k8s/infra/external-secrets/onepassword-connect/base/externalsecret.yaml) pull the `1password` item out of the `K8S` vault) — there's a bit of a bootstrapping loop here too: Connect needs a `Secret` to start, and ESO needs Connect running to produce that `Secret`, which is exactly what the `op inject` bridge above breaks by seeding it once from outside the cluster. The first real app-level use of this pattern is `kopiur-secret`'s `ExternalSecret` ([`k8s/components/apps/kopiur/secret/externalsecret.yaml`](../../k8s/components/apps/kopiur/secret/externalsecret.yaml)): pulled into every namespace that uses `apps/storage/pvc`/`pvc-no-backup` (see [`storage.md`](storage.md) and [`docs/backup/kopiur-backup-restore.md`](../backup/kopiur-backup-restore.md)), and rewritten per-environment by the `kopiur-secret-env` transformer rather than hardcoded per app.
 
+### After a secret changes
+
+A changed `Secret` does not restart anything by itself. [`reloader`](../../k8s/infra/reloader/reloader/README.md) restarts the workloads that opted in with an annotation. External Secrets writes a `Secret` at its `refreshInterval`, or after a change of the `ExternalSecret`; it does not watch a `templateFrom` `ConfigMap`.
+
 ### Choosing between them
 
 - **SOPS** — anything Terragrunt/OpenTofu needs, because no cluster exists yet to run a controller for it.

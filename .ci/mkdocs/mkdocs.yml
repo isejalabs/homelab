@@ -239,6 +239,7 @@ nav:
     - Longhorn login: k8s/infra/longhorn-system/longhorn-auth/README.md
     - Longhorn core: k8s/infra/longhorn-system/longhorn-core/README.md
     - proxmox-csi: k8s/infra/csi-proxmox/proxmox-csi/README.md
+    - Reloader: k8s/infra/reloader/reloader/README.md
     - sealed-secrets: k8s/infra/sealed-secrets/sealed-secrets/README.md
     - snapshot-controller: k8s/infra/kube-system/snapshot-controller/README.md
   - Apps:

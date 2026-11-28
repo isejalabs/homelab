@@ -1,0 +1,35 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &name reloader
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: *name
+  interval: 1h
+  values:
+    fullnameOverride: *name
+    reloader:
+      # opt-in: only a workload with an annotation is restarted (README.md)
+      autoReloadAll: false
+      deployment:
+        containerSecurityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          limits:
+            memory: 256Mi
+          requests:
+            cpu: 10m
+            memory: 64Mi
+      # no Job or CronJob support: it would need the right to create and delete Jobs in every namespace
+      ignoreCronJobs: true
+      ignoreJobs: true
+      readOnlyRootFileSystem: true
+      # writes one pod template annotation; the default adds env vars to the containers, which Flux and Helm do not render
+      reloadStrategy: annotations
+      # with it, a restart of Reloader can restart many workloads
+      syncAfterRestart: false
