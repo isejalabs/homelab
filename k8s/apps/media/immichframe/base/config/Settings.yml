@@ -3,7 +3,7 @@
 # start, and the file is read at the start only (README.md, "Changing the settings"). External Secrets renders this file
 # as a template into the Secret `immichframe`, next to the API key files; it holds no secret itself.
 General:
-  Language: en
+  Language: de
   UnitSystem: metric
 
 # Two entries per Immich account, with the same API key: ImmichFrame shows only memories when an entry has memories and
