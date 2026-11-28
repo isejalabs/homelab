@@ -6,7 +6,7 @@ status: current
 
 Browser sign-in to the Flux Operator Web UI through the identity provider of [ADR 0016](../decisions/0016-identity-and-web-sso.md). Tracking: [#1726](https://github.com/isejalabs/homelab/issues/1726); the first scenario (`bob-adm`, realm `admin`) is [#2233](https://github.com/isejalabs/homelab/issues/2233), the question of operator and read-only access is [#2234](https://github.com/isejalabs/homelab/issues/2234). Rollout rules: [#2198](https://github.com/isejalabs/homelab/issues/2198).
 
-**Status (2026-11-28):** live in `dev`, `qa` and `prod` for the realm `admin`; the owner logged in as `bob-adm` in all three. Accounts of the realm `iseja` have [no access](#everyday-accounts-realm-iseja-no-access), by decision.
+**Status (2026-11-28):** live in `dev`, `qa` and `prod` for the realm `admin`; the owner logged in as `bob-adm` in all three. The on-demand environments `dbg`, `head`, `poc` and `src` sign in against the `prod` Keycloak ([below](#on-demand-environments)); their clusters were not running when that was set up. Accounts of the realm `iseja` have [no access](#everyday-accounts-realm-iseja-no-access), by decision.
 
 ## How it works
 
@@ -75,8 +75,15 @@ Flux Operator **0.64.0** (chart and app, pinned in [`ocirepository.yaml`](../../
 | `dev` | yes | yes (2026-11-17) | login of the admin account, refusal of an admin-realm account without a role group, RBAC, Flux health (2026-11-21) |
 | `qa` | yes | yes (2026-11-21) | login of the admin account by the owner, RBAC, redirect to the realm login, Flux health (2026-11-21) |
 | `prod` | yes | yes (2026-11-21) | RBAC, redirect to the realm login, Flux health (2026-11-21); login of the admin account by the owner (confirmed 2026-11-28) |
+| `dbg`, `head`, `poc`, `src` | yes | client in `prod` applied before the overlay | not yet, the clusters were not running |
 
-Environments without a Keycloak (`dbg`, `head`, `poc`, `rebuild`, `src`) keep the UI as it is: published on the `internal` gateway without a login, running with the identity of the operator's service account. Without authentication the UI offers no actions and does not resolve `valuesFrom` ([`webconfig_types.go`](https://github.com/controlplaneio-fluxcd/flux-operator/blob/v0.64.0/api/v1/webconfig_types.go), [`resource.go`](https://github.com/controlplaneio-fluxcd/flux-operator/blob/v0.64.0/internal/web/resource.go)).
+### On-demand environments
+
+`dbg`, `head`, `poc` and `src` run no Keycloak. As [ADR 0016](../decisions/0016-identity-and-web-sso.md) (decision 2) places them, they register in the `prod` instance: each has its own client `flux-operator-<env>` in the realm `admin` of the unit [`prod/keycloak-realm`](../../terragrunt/prod/eu-central-1/prod/keycloak-realm/terragrunt.hcl), with the redirect URI of its UI only and the secret in the item `keycloak-oidc-flux-operator-admin#<env>`. A test cluster therefore never holds the client secret of `prod`. The same group `sec.app.flux-operator.admin` grants the admin role there.
+
+These clusters depend on `prod` for the browser login only. The operator looks the issuer up in the background and retries every minute ([`oidc.go`](https://github.com/controlplaneio-fluxcd/flux-operator/blob/v0.64.0/internal/web/auth/oidc.go)), so an unreachable `prod` Keycloak breaks logins, not Flux; the CLI stays the way in. Whether the pods of each environment reach `auth.iseja.net` is not checked yet, since the clusters were not running.
+
+`rebuild` is a standing environment that runs a Keycloak of its own (ADR 0016) but has no `keycloak-realm` unit, so its UI has no login yet: published on the `internal` gateway, running with the identity of the operator's service account. Without authentication the UI offers no actions and does not resolve `valuesFrom` ([`webconfig_types.go`](https://github.com/controlplaneio-fluxcd/flux-operator/blob/v0.64.0/api/v1/webconfig_types.go), [`resource.go`](https://github.com/controlplaneio-fluxcd/flux-operator/blob/v0.64.0/internal/web/resource.go)).
 
 ## MFA
 
