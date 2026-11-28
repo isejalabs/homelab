@@ -32,6 +32,9 @@ terraform {
 locals {
   # The Proxmox VE cluster nodes, which each serve the web UI on their own FQDN (Let's Encrypt certificate per node).
   proxmox_nodes = ["pve1", "pve4", "pve5", "pve6"]
+
+  # The on-demand environments run no Keycloak of their own and sign in against this instance (ADR 0016, decision 2).
+  ondemand_envs = ["dbg", "head", "poc", "src"]
 }
 
 inputs = {
@@ -71,7 +74,7 @@ inputs = {
   # realm and entry point, because Checkmk is reached under two host names: monitoring2.home.iseja.net (realm iseja) and
   # monitoring.home.iseja.net (realm admin, for the WebAuthn-protected administrators). Salt reads the secrets from the
   # 1Password items for the Apache.
-  oidc_clients = {
+  oidc_clients = merge({
     "proxmox-iseja" = {
       realm     = "iseja"
       client_id = "proxmox-iseja"
@@ -147,5 +150,15 @@ inputs = {
       redirect_uris = ["${format(include.envcommon.locals.app_url_format, "zigbee2mqtt")}/oauth2/callback"]
       pkce          = true
     }
-  }
+    }, {
+    # The Flux Operator Web UI of each on-demand environment, one client per environment, so a test cluster holds only
+    # its own secret and never the one of prod. The item is named after the environment that reads it.
+    for env in local.ondemand_envs : "flux-operator-${env}-admin" => {
+      realm             = "admin"
+      client_id         = "flux-operator-${env}"
+      name              = "Flux Operator (${env})"
+      redirect_uris     = ["https://${env}-flux.${env}.iseja.net/oauth2/callback"]
+      secret_item_title = "keycloak-oidc-flux-operator-admin#${env}"
+    }
+  })
 }
