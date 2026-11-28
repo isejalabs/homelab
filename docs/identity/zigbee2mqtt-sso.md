@@ -1,5 +1,5 @@
 ---
-status: planning
+status: current
 ---
 
 # Zigbee2MQTT web frontend: authentication approach
@@ -33,8 +33,8 @@ Read in the source of the deployed version, Zigbee2MQTT `2.14.2` ([`lib/extensio
 ## What is deployed, who reaches the frontend
 
 - Runs in **`prod` only** ([README](../../k8s/apps/home-automation/zigbee2mqtt/README.md), [`environments.md`](../architecture/environments.md)): the ConBee II stick is attached to one worker. The dev registration was removed after the cut-over of [#1682](https://github.com/isejalabs/homelab/issues/1682), which is closed. `dev` and `qa` do not run the app, so the rollout cannot start in `dev` with the real application; the proxy was proven in `dev` against a stand-in (below), the real rollout is `prod` from `main`.
-- The only way to the frontend is the `HTTPRoute` `zigbee2mqtt` on the internal Gateway, host `zigbee2mqtt.prod.iseja.net`, to port 8080 of the Service. There is no `frontend.auth_token` and no network policy today.
-- **Home Assistant does not use the frontend.** It discovers the devices over MQTT with its own broker credentials (`zigbee2mqtt-mqtt`); `frontend.url` is not set, so Home Assistant does not link to it. A panel in the Home Assistant UI that embeds the frontend would live outside this repository; the owner should confirm none exists before the cut-over.
+- The only way to the frontend is the `HTTPRoute` `zigbee2mqtt` on the internal Gateway, host `zigbee2mqtt.prod.iseja.net`, to port 8080 of the Service. Since 2026-11-26 the route ends at the oauth2-proxy and a `CiliumNetworkPolicy` admits only the proxy to that port ([The pieces](#the-pieces)); `frontend.auth_token` is not set.
+- **Home Assistant does not use the frontend.** It discovers the devices over MQTT with its own broker credentials (`zigbee2mqtt-mqtt`); `frontend.url` is not set, so Home Assistant does not link to it. A panel in the Home Assistant UI that embeds the frontend would live outside this repository; the owner confirmed before the cut-over (2026-11-26) that none exists.
 - The kubelet probes are TCP checks on port 8080 and are not affected by a network policy (host traffic is always admitted by Cilium).
 - Nothing else in the repository or in the cluster uses the frontend (no Checkmk check, no scraper).
 
@@ -56,7 +56,8 @@ Tested in `dev` (Cilium 1.19.9) on 2026-11-08 in a throwaway namespace: oauth2-p
 
 What follows for the user and for the design:
 
-- A page that stays open past the session lifetime keeps working until its socket drops. That is acceptable for this app (home network, admin realm, session length is the cookie lifetime) but is a property to know: revoking the Keycloak session does not cut an open Zigbee2MQTT page.
+- The cookie lifetime is an upper bound only: in `prod` on 2026-11-28, 2 h 47 min after the login, the token refresh failed (`invalid_grant`, `Token is not active`), the proxy cleared the session and answered the websocket retries with `302`. This is consistent with the Keycloak session idle timeout running out while the tab sent no HTTP request that would refresh the token (the setting was not checked in Keycloak).
+- A page that stays open past the session lifetime keeps working until its socket drops. That is acceptable for this app (home network, admin realm, session length is bounded by the cookie lifetime) but is a property to know: revoking the Keycloak session does not cut an open Zigbee2MQTT page.
 - When the socket drops after the session has expired, the UI retries ten times against a `302` and then stops; the user reloads the page and goes through the login again. No special handling needed.
 - The proxy must be the only way in. The network policy provides that; Zigbee2MQTT's `auth_token` does not help as a second layer because the proxy cannot supply it. Making the user type it once per browser is possible (stored in local storage) but defeats the single sign-on and adds a secret to rotate, so it is not part of the design.
 - Without an `Origin` check in Zigbee2MQTT, a page on another site could try to open the websocket. Browsers do not send a cookie with `SameSite=Lax` or `Strict` on a cross-site websocket handshake, so such an attempt fails at the proxy. Set `--cookie-samesite=lax` explicitly (oauth2-proxy sets no attribute by default, and not every browser defaults to `Lax`), never `none`.
@@ -78,7 +79,7 @@ What moving [#1832](https://github.com/isejalabs/homelab/issues/1832) forward wo
 
 ## Roles: everyday accounts
 
-Expected outcome of [#2232](https://github.com/isejalabs/homelab/issues/2232): **no access for the everyday accounts** (realm `iseja`), decided from the same source reading:
+Outcome of [#2232](https://github.com/isejalabs/homelab/issues/2232): **no access for the everyday accounts** (realm `iseja`), decided from the same source reading:
 
 - There is no read-only mode: every websocket message becomes an MQTT publish (see the table above), including `bridge/request/restart`, `permit_join` and device `set` commands. A UI that "only looks" is not an enforced restriction.
 - A proxy cannot filter it: oauth2-proxy authenticates the upgrade request and then relays frames without looking at them; method and path rules see `GET /api` for read and write alike. Filtering frames would need a custom websocket-aware proxy, which is a new component to maintain for a UI used by the administrator alone.
@@ -95,7 +96,7 @@ Consequently only `sec.app.zigbee2mqtt.admin` exists; no `operator` or `readonly
 | Route: `backendRef` `zigbee2mqtt` → `oauth2-proxy` (port 80) | `rules` in [`zigbee2mqtt/envs/prod/helmrelease.yaml`](../../k8s/apps/home-automation/zigbee2mqtt/envs/prod/helmrelease.yaml) |
 | Keycloak client `zigbee2mqtt` in `admin` | `oidc_clients` entry `zigbee2mqtt-admin` of the `prod` `keycloak-realm` unit ([#2227](https://github.com/isejalabs/homelab/issues/2227)) |
 | Secret `oauth2-proxy` (client ID, client secret, cookie secret) | 1Password items `keycloak-oidc-zigbee2mqtt-admin#prod` (written by Terragrunt) and `oauth2-proxy-zigbee2mqtt#prod` (field `cookie-secret`), External Secrets |
-| UCS group `sec.app.zigbee2mqtt.admin` with `bob-adm` | UCS, owner's go needed ([`ucs-groups.md`](ucs-groups.md)) |
+| UCS group `sec.app.zigbee2mqtt.admin` with `bob-adm` | UCS, maintained by hand; a change needs the owner's go ([`ucs-groups.md`](ucs-groups.md)) |
 
 The policy selects the Zigbee2MQTT pod by its two labels and admits the proxy on port 8080 only. The pod makes only outgoing connections (MQTT broker, serial device), which an ingress rule does not touch. The Service is `zigbee2mqtt` on 8080 and the pod labels `app.kubernetes.io/name` and `app.kubernetes.io/instance` are `zigbee2mqtt` (rendered from the `app-template` chart 5.3.0 of the HelmRelease).
 
@@ -108,17 +109,17 @@ kubectl port-forward -n zigbee2mqtt svc/zigbee2mqtt 8080:8080 --context admin@pr
 # then http://localhost:8080
 ```
 
-This goes to the pod directly and is the one unauthenticated way in; it is as protected as the kubeconfig. **Not yet tested with the policy applied** (open item below). Zigbee2MQTT does not depend on the proxy to run: pairing and the Home Assistant integration (MQTT) are unaffected when the login is down.
+This goes to the pod directly and is the one unauthenticated way in; it is as protected as the kubeconfig. Tested in `prod` on 2026-11-26 with the policy applied: the page answers `200` and the websocket upgrade `101`. Zigbee2MQTT does not depend on the proxy to run: pairing and the Home Assistant integration (MQTT) are unaffected when the login is down.
 
 ## Rollout
 
-Zigbee2MQTT runs in `prod` only and `prod` applies run from `main`, so the rollout is in two merges:
+Zigbee2MQTT runs in `prod` only and `prod` applies run from `main`, so the rollout was two merges:
 
 | Step | State |
 | --- | --- |
 | 1. Keycloak client `zigbee2mqtt` in `prod` | done 2026-11-25: [#2255](https://github.com/isejalabs/homelab/pull/2255) merged and `keycloak-realm` applied from `main` (3 added, a second plan shows no changes) |
 | 2. 1Password item `oauth2-proxy-zigbee2mqtt#prod` (field `cookie-secret`, 32 random bytes), UCS group `sec.app.zigbee2mqtt.admin` with `bob-adm` | done: group created on the master on 2026-11-25; on 2026-11-26 the item created, the Keycloak group sync run and the user cache of realm `admin` cleared (Keycloak shows the group with one member; a new membership is not seen by a cached user, see [`longhorn-sso.md`](longhorn-sso.md#rollout)) |
-| 3. Unit, policy and route switch | manifests written, build for all 8 environments; merging them activates the login in `prod`, so they merge only after steps 1 and 2 |
-| 4. Live test in `prod` | open: no page load without a session (302), websocket handshake without a session refused, `bob-adm` reaches the frontend and the device list updates live, direct access to the pod from another pod times out, kubelet probes stay green, break-glass port-forward works with the policy applied |
+| 3. Unit, policy and route switch | done 2026-11-26: [#2256](https://github.com/isejalabs/homelab/pull/2256) merged, the Flux Kustomization `zigbee2mqtt-auth` became ready, the secret synced and the route points at `oauth2-proxy` |
+| 4. Live test in `prod` | without a login, passed 2026-11-26: page, other paths, `POST` and the websocket handshake on `/api` answer `302` to the `admin` realm (PKCE `S256`), also with a forged cookie; the Keycloak login page loads; pods in `default` and in `zigbee2mqtt` time out on port 8080 of the pod and of the Service while they reach the proxy; break-glass port-forward works. On 2026-11-28 both pods run without restarts and MQTT publishing continues without errors. Login test on 2026-11-28, reported by the owner as passed: `bob-adm` logs in and the device list updates live, a reload after more than 5 minutes works, an account outside the group is denied, Home Assistant devices respond. The proxy log backs the login and a websocket that stayed open for 21 minutes; it holds no callback of a denied account, so the proxy's own `403` was not exercised in `prod` (the running proxy has `--allowed-group=sec.app.zigbee2mqtt.admin`) |
 
 Rollback: remove the `rules` entry from `envs/prod/helmrelease.yaml` of `zigbee2mqtt` **and** the unit from `flux/envs/prod`; removing only the route switch or only the unit leaves a policy or a route that cuts the frontend off. `dev` and `qa` do not run the application, so there was no environment to try the switch in before `prod`; the proxy itself was proven against a stand-in in `dev` (above).
