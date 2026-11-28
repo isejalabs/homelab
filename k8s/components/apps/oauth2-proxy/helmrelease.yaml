@@ -32,8 +32,9 @@ spec:
       # Per environment (Keycloak hostname) and per realm: patched in the consumer's envs/<env>/ overlay
       oidc-issuer-url: https://auth.example.com/realms/admin
       provider: keycloak-oidc
-      # Behind the Gateway: trust X-Forwarded-Host/-Proto to build the callback URL
-      reverse-proxy: "true"
+      # Keep off: nothing in front of the proxy sanitizes the client's X-Forwarded-* headers, so it must not believe
+      # them. The callback URL needs none of them: the Gateway keeps the Host header, and a secure cookie means https
+      reverse-proxy: "false"
       scope: openid profile groups
       # One identity provider only: go straight to the login page instead of a "Sign in with" button
       skip-provider-button: "true"

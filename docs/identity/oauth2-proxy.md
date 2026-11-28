@@ -29,7 +29,7 @@ browser ──https──► Gateway (HTTPRoute) ──► oauth2-proxy ──ht
 | user name | `--oidc-email-claim=preferred_username`, unverified e-mail allowed | accounts come from LDAP and need not have an e-mail address |
 | session | encrypted cookie, 8 hours, refreshed against Keycloak every minute (`--cookie-refresh=1m`) | no Redis to run. The cookie is the proxy's own session and does not end when the Keycloak session does, which was seen in `dev`: after a logout in Keycloak the dashboard stayed open. The refresh asks Keycloak with the refresh token every minute, so a logout, a disabled account or a removed group takes effect within about a minute; `/oauth2/sign_out` ends the proxy session at once |
 | `--skip-provider-button` | on | one provider only, so go straight to Keycloak |
-| `--reverse-proxy` | on | build the callback URL from `X-Forwarded-Host` and `-Proto` of the Gateway |
+| `--reverse-proxy` | off | with it on, the proxy believes `X-Forwarded-*` headers, by default from any caller, and the Gateway passes headers of the client on. Off, the callback URL is built from the `Host` header, with `https` because the cookie is secure; the proxy log shows the address of the Gateway as client address. Do not turn it on without limiting who may send those headers and removing the client's ones before the proxy |
 | replicas, PDB | 1, none | a PodDisruptionBudget with one replica blocks draining the node |
 
 ## Add it to another application
