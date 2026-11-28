@@ -7,7 +7,9 @@ namespace: flux-system
 # Units that soak in qa before they reach prod: only dev, qa and rebuild name this set. prod and the on-demand
 # environments (dbg, head, poc, src) do not run them. A unit leaves this set for ../standing (or prod's own
 # composition) once it has run in qa and the owner promotes it to prod.
-# Currently: the Immich database (#2145) and its media storage (#2144).
+# Currently: Immich (#2146) with its database (#2145) and media storage (#2144), and ImmichFrame (#2488), which
+# flux/envs/qa and flux/envs/rebuild keep suspended until their API keys exist (#2489).
 resources:
   - ../../../../../apps/media/immich/flux
   - ../../../../../apps/media/immich-db/flux
+  - ../../../../../apps/media/immichframe/flux

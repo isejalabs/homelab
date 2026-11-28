@@ -8,3 +8,14 @@ resources:
   - ../../sets
   - ../../sets/standing
   - ../../sets/qa-soaking
+
+patches:
+  # held back until the environment has its API keys in 1Password (#2489, k8s/apps/media/immichframe/README.md)
+  - patch: |-
+      - op: add
+        path: /spec/suspend
+        value: true
+    target:
+      kind: Kustomization
+      name: immichframe
+      group: kustomize.toolkit.fluxcd.io

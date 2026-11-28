@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: immichframe
+
+resources:
+  - externalsecret.yaml
+  - helmrelease.yaml
+  - http-route.yaml
+  - ns.yaml
+  - ocirepository.yaml
+
+configMapGenerator:
+  # the template of the ExternalSecret; a fixed name, because kustomize does not rewrite references in an ExternalSecret
+  - name: immichframe-settings-template
+    files:
+      - config/Settings.yml
+    options:
+      disableNameSuffixHash: true
