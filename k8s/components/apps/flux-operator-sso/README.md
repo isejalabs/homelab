@@ -23,4 +23,4 @@ components:
 
 ## Used by
 
-[`flux-operator`](../../../infra/flux-system/flux-operator/README.md) in `dev`, `qa` and `prod`.
+[`flux-operator`](../../../infra/flux-system/flux-operator/README.md) in `dev`, `qa` and `prod` (own Keycloak) and in `dbg`, `head`, `poc` and `src`, which patch the client ID too and sign in against the `prod` instance ([on-demand environments](../../../../docs/identity/flux-operator-sso.md#on-demand-environments)).

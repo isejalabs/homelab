@@ -3,6 +3,31 @@ kind: Kustomization
 
 components:
   - ../../../../../components/envs/head
+  - ../../../../../components/apps/flux-operator-sso
 
 resources:
   - ../../base
+
+patches:
+  - patch: |-
+      - op: replace
+        path: /spec/dataFrom/0/extract/key
+        value: keycloak-oidc-flux-operator-admin#head
+    target:
+      kind: ExternalSecret
+      name: flux-operator-oidc
+  # on-demand environment without a Keycloak of its own: it signs in against the prod instance (ADR 0016, decision 2) with
+  # its own client flux-operator-head
+  - patch: |-
+      - op: replace
+        path: /spec/values/web/config/authentication/oauth2/clientID
+        value: flux-operator-head
+      - op: replace
+        path: /spec/values/web/config/authentication/oauth2/issuerURL
+        value: https://auth.iseja.net/realms/admin
+      - op: replace
+        path: /spec/values/web/config/baseURL
+        value: https://head-flux.head.iseja.net
+    target:
+      kind: HelmRelease
+      name: flux-operator
