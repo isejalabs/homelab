@@ -24,7 +24,7 @@ include "envcommon" {
 # environment at a time (e.g., qa -> stage -> prod).
 terraform {
   # using hard-coded URL instead of envcommon variable, so renovate can deal with it
-  source = "git::https://github.com/isejalabs/terraform-proxmox-talos.git?ref=v7.7.0"
+  source = "git::https://github.com/isejalabs/terraform-proxmox-talos.git?ref=v7.8.0"
 }
 
 locals {
@@ -185,6 +185,28 @@ inputs = {
       vlan_id       = local.vlan_id
       # update        = true
     }
+    # On-demand worker for application development that needs much memory (Immich), on pve6 which is normally powered
+    # off. It does not start with the host (on_boot): start it by hand when needed, the node is NotReady while it is off.
+    # A full plan or apply of this unit needs it running. The dev workloads must not depend on it, so it carries a soft
+    # taint and Longhorn must not place replicas on it (both in the node's patch).
+    "${local.env}-work-04.${local.domain}" = {
+      host_node     = "pve6"
+      machine_type  = "worker"
+      ip            = "10.7.8.137"
+      vm_id         = 7008137
+      cpu           = local.work_cpu
+      cpu_type      = local.cpu_type
+      datastore     = local.datastore
+      dns           = local.dns
+      disk_size     = local.work_disk_size
+      on_boot       = false
+      ram_dedicated = include.envcommon.locals.work_ram-big
+      startup       = local.work_startup
+      vlan_id       = local.vlan_id
+      talos_config_patches = [
+        "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/on-demand-worker-1.14.yaml",
+      ]
+    }
   }
 
   cilium_config = {
@@ -199,6 +221,10 @@ inputs = {
     {
       path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/leader-election-1.14.yaml"
       machine_type = "controlplane"
+    },
+    {
+      path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/longhorn-default-disk-label-1.14.yaml"
+      machine_type = "worker"
     },
   ]
 
