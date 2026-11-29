@@ -34,7 +34,6 @@ locals {
   root_path   = "${dirname(find_in_parent_folders("root.hcl"))}"
 
   # Reuse the common variables from the envcommon configuration
-  bulk_disk_size      = include.envcommon.locals.work_disk_size-big
   cilium_path         = include.envcommon.locals.cilium_path
   cpu_type            = include.envcommon.locals.cpu_type
   ctrl_cpu            = include.envcommon.locals.ctrl_cpu
@@ -195,11 +194,11 @@ inputs = {
       machine_type  = "worker"
       ip            = "10.7.8.137"
       vm_id         = 7008137
-      cpu           = 4
+      cpu           = local.work_cpu
       cpu_type      = local.cpu_type
       datastore     = local.datastore
       dns           = local.dns
-      disk_size     = local.bulk_disk_size
+      disk_size     = local.work_disk_size
       on_boot       = false
       ram_dedicated = include.envcommon.locals.work_ram-big
       startup       = local.work_startup
