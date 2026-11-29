@@ -12,6 +12,9 @@ spec:
   values:
     controllers:
       main:
+        annotations:
+          # restart when the MQTT Secret changes (k8s/infra/reloader)
+          secret.reloader.stakater.com/auto: "true"
         containers:
           main:
             env:

@@ -17,4 +17,5 @@ resources:
 - ../../../kopiur-system/_ns/base
 - ../../../kube-system/_ns/base
 - ../../../longhorn-system/_ns/base
+- ../../../reloader/_ns/base
 - ../../../sealed-secrets/_ns/base

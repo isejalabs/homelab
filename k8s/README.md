@@ -45,6 +45,7 @@ See [`docs/architecture/workloads.md`](../docs/architecture/workloads.md) for a 
 │   ├── 📁 kube-system       # cluster basics: cilium, kubelet-serving-cert-approver, snapshot-controller
 │   ├── 📁 longhorn-system   # block storage: longhorn, longhorn-auth, longhorn-core
 │   ├── 📁 o11y              # CRD groundwork only, nothing deployed: grafana-operator, kube-prometheus-stack
+│   ├── 📁 reloader          # restarts annotated workloads when their Secrets or ConfigMaps change: reloader
 │   └── 📁 sealed-secrets    # encrypted secrets in Git: sealed-secrets
 └── 📁 test                  # throwaway manifests for manually exercising things; not reconciled by Flux
     └── 📁 storage           # storage class and Longhorn volume test manifests

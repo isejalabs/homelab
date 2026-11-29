@@ -17,6 +17,10 @@ spec:
       upstreams:
         - ${OAUTH2_PROXY_UPSTREAM}
 
+    deploymentAnnotations:
+      # restart when the client or cookie secret changes (k8s/infra/reloader)
+      secret.reloader.stakater.com/auto: "true"
+
     extraArgs:
       # Authorization is by group alone: only members of this group (claim `groups`) get in
       allowed-group: ${OAUTH2_PROXY_ALLOWED_GROUP}
