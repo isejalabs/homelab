@@ -7,7 +7,7 @@
 | | |
 | --- | --- |
 | Namespace | `immichframe` |
-| Runs in | `dev`, `qa`, `rebuild` (Flux set `qa-soaking`); suspended in `qa` and `rebuild` until they have API keys ([#2489](https://github.com/isejalabs/homelab/issues/2489)), `prod` follows with the promotion ([#2490](https://github.com/isejalabs/homelab/issues/2490)) |
+| Runs in | `dev`, `qa`, `rebuild` (Flux set `qa-soaking`); suspended in `rebuild` until it has API keys ([#2489](https://github.com/isejalabs/homelab/issues/2489)), `prod` follows with the promotion ([#2490](https://github.com/isejalabs/homelab/issues/2490)) |
 | Installed via | `HelmRelease` `immichframe` with the bjw-s `app-template` chart, an `ExternalSecret` for the settings and API keys, and an `HTTPRoute` |
 | Flux Kustomization | `immichframe`, no `dependsOn` |
 
@@ -27,6 +27,7 @@ Through the `internal` Gateway, subdomain `immichframe`; the general scheme is i
 | env | URL |
 | --- | --- |
 | `dev` | [https://dev-immichframe.dev.iseja.net](https://dev-immichframe.dev.iseja.net) |
+| `qa` | [https://qa-immichframe.qa.iseja.net](https://qa-immichframe.qa.iseja.net) |
 
 ## Authentication
 

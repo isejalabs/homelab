@@ -34,7 +34,7 @@ Every environment gets the **minimal** apps (marked `minimal` below); only `head
 
 ² `zigbee2mqtt` is registered in `prod` only, because there is a single physical coordinator; `zigbee2mqtt-auth` follows it.
 
-³ `immich`, `immich-db` and `immichframe` are registered in `dev`, `qa` and `rebuild` only (`immichframe` suspended in `qa` and `rebuild` until [#2489](https://github.com/isejalabs/homelab/issues/2489)), see [`sets/qa-soaking`](../../k8s/bootstrap/cluster/flux/sets/qa-soaking/kustomization.yaml); `prod` follows with the Immich promotion ([#2149](https://github.com/isejalabs/homelab/issues/2149)).
+³ `immich`, `immich-db` and `immichframe` are registered in `dev`, `qa` and `rebuild` only (`immichframe` suspended in `rebuild` until [#2489](https://github.com/isejalabs/homelab/issues/2489)), see [`sets/qa-soaking`](../../k8s/bootstrap/cluster/flux/sets/qa-soaking/kustomization.yaml); `prod` follows with the Immich promotion ([#2149](https://github.com/isejalabs/homelab/issues/2149)).
 
 ## Infra (`k8s/infra/`)
 
