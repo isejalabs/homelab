@@ -22,6 +22,9 @@ spec:
 
     controllers:
       main:
+        annotations:
+          # restart when a TSIG Secret changes (k8s/infra/reloader)
+          secret.reloader.stakater.com/auto: "true"
         containers:
           main:
             env: &zoneEnv

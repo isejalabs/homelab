@@ -17,7 +17,7 @@ Kubernetes does not restart a pod when a `Secret` or `ConfigMap` changes, so an 
 
 ## Where it is used
 
-- **Used by**: [`onepassword-connect`](../../external-secrets/onepassword-connect/README.md) (its credentials `Secret`).
+- **Used by**, each for a `Secret` that is written outside its own chart and read only at start: [`onepassword-connect`](../../external-secrets/onepassword-connect/README.md) (credentials), [`external-dns`](../../external-dns/external-dns/README.md) and [`powerdns`](../../../apps/dns/powerdns/README.md) (TSIG keys), [`zigbee2mqtt`](../../../apps/home-automation/zigbee2mqtt/README.md) (MQTT login), and every [`oauth2-proxy`](../../../components/apps/oauth2-proxy/README.md) instance (client and cookie secret).
 - **Depends on**: the Kubernetes API only.
 
 ## Access
@@ -61,10 +61,12 @@ Set this annotation on the `Deployment`, `StatefulSet` or `DaemonSet` (not on th
 ```yaml
 metadata:
   annotations:
-    reloader.stakater.com/auto: "true"
+    reloader.stakater.com/auto: "true" # or secret.reloader.stakater.com/auto
 ```
 
-Every `Secret` and `ConfigMap` that the pod template references (environment variables and volumes) then triggers a rolling restart when its content changes. Opt in only a workload that cannot pick up the change by itself and that can be restarted at any time.
+Every `Secret` and `ConfigMap` that the pod template references (environment variables and volumes) then triggers a rolling restart when its content changes. With `secret.reloader.stakater.com/auto: "true"` only the `Secret`s do. Use this where Reloader need not act on a `ConfigMap` (none is referenced, or a hashed name or a checksum annotation restarts the pod already); all workloads above except `onepassword-connect` use it.
+
+Opt in only a workload that cannot pick up the change by itself and that can be restarted at any time.
 
 ## Known limits
 
