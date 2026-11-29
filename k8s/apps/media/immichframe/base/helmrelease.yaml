@@ -12,6 +12,9 @@ spec:
   values:
     controllers:
       main:
+        annotations:
+          # restart when the settings or an API key in the Secret change (k8s/infra/reloader)
+          secret.reloader.stakater.com/auto: "true"
         containers:
           main:
             env:

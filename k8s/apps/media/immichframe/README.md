@@ -50,7 +50,7 @@ An environment that needs other accounts or settings than `base/` replaces the w
 
 ### Changing the settings
 
-ImmichFrame reads the settings and key files only at its start, and nothing restarts the pod automatically. After a merged change or a changed key, have the `Secret` rendered again and restart the pod ([Cheat sheet](#cheat-sheet)). A missing key file or an unknown setting stops the start: check the pod log.
+ImmichFrame reads the settings and key files only at its start. [Reloader](../../../infra/reloader/reloader/README.md) restarts the pod when the `Secret` changes. External Secrets writes the `Secret` at its next refresh (default 1h), also after a merged change of the settings file; to apply a change or a new key at once, have the `Secret` rendered again ([Cheat sheet](#cheat-sheet)). An already open frame may need a reload. A missing key file or an unknown setting stops the start: check the pod log.
 
 ## Updates
 
@@ -72,9 +72,8 @@ flux get ks immichframe --context admin@<env>-homelab
 kubectl get externalsecret,helmrelease,pods -n immichframe --context admin@<env>-homelab
 kubectl logs -n immichframe deploy/immichframe --context admin@<env>-homelab
 
-# render the secret again after a change of Settings.yml or of the 1Password item, then restart
+# apply a change of Settings.yml or of the 1Password item at once (Reloader restarts the pod)
 kubectl annotate externalsecret immichframe -n immichframe force-sync="$(date +%s)" --overwrite --context admin@<env>-homelab
-kubectl rollout restart deploy/immichframe -n immichframe --context admin@<env>-homelab
 ```
 
 ## Upstream
