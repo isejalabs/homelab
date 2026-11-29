@@ -6,6 +6,9 @@ General:
   Language: de
   UnitSystem: metric
   ClockDateFormat: "eee, d. MMM" # date-fns pattern, for example "So., 29. Nov."
+  PhotoDateFormat: "eee, d. MMM yyyy"
+  #PrimaryColor: "#000000"
+  Style: "blur"
 
 # Two entries per Immich account, with the same API key: ImmichFrame shows only memories when an entry has memories and
 # no album, person, tag or favourite selected, and it does not apply ImagesFromDays to memories.
