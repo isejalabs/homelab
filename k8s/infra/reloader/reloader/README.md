@@ -17,7 +17,7 @@ Kubernetes does not restart a pod when a `Secret` or `ConfigMap` changes, so an 
 
 ## Where it is used
 
-- **Used by**, each for a `Secret` that is written outside its own chart and read only at start: [`onepassword-connect`](../../external-secrets/onepassword-connect/README.md) (credentials), [`external-dns`](../../external-dns/external-dns/README.md) and [`powerdns`](../../../apps/dns/powerdns/README.md) (TSIG keys), [`zigbee2mqtt`](../../../apps/home-automation/zigbee2mqtt/README.md) (MQTT login), and every [`oauth2-proxy`](../../../components/apps/oauth2-proxy/README.md) instance (client and cookie secret).
+- **Used by**, each for a `Secret` that is written outside its own chart and read only at start: [`onepassword-connect`](../../external-secrets/onepassword-connect/README.md) (credentials), [`external-dns`](../../external-dns/external-dns/README.md) and [`powerdns`](../../../apps/dns/powerdns/README.md) (TSIG keys), [`zigbee2mqtt`](../../../apps/home-automation/zigbee2mqtt/README.md) (MQTT login), [`immichframe`](../../../apps/media/immichframe/README.md) (settings and API keys), and every [`oauth2-proxy`](../../../components/apps/oauth2-proxy/README.md) instance (client and cookie secret).
 - **Depends on**: the Kubernetes API only.
 
 ## Access

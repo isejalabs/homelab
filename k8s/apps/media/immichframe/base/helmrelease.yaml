@@ -1,0 +1,80 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.bjw-s.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: immichframe
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 1h
+  values:
+    controllers:
+      main:
+        annotations:
+          # restart when the settings or an API key in the Secret change (k8s/infra/reloader)
+          secret.reloader.stakater.com/auto: "true"
+        containers:
+          main:
+            env:
+              # Git is the only source of the settings: no settings database, no admin UI
+              IMMICHFRAME_CONFIG_SOURCE: file
+            image:
+              # needs Immich v3.3.0 or newer (README.md, "Updates")
+              repository: ghcr.io/immichframe/immichframe
+              tag: v1.0.40.0@sha256:907902c8be42629ea71b13e5f5b7996d83f2420270e2c404ebf282d2fd00c39a # disclosure:allow, a version number
+            probes:
+              liveness: &probe
+                spec:
+                  httpGet:
+                    path: /api/Config/Version
+                    port: 8080
+                  periodSeconds: 30
+                custom: true
+                enabled: true
+              readiness: *probe
+            resources:
+              limits:
+                cpu: 500m
+                ephemeral-storage: 128Mi
+                memory: 384Mi
+              requests:
+                cpu: 10m
+                ephemeral-storage: 32Mi
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+              readOnlyRootFilesystem: true
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000 # the user of the official image
+        seccompProfile:
+          type: RuntimeDefault
+
+    persistence:
+      # Settings.yml and the API key files, from the Secret of the ExternalSecret
+      config:
+        name: immichframe
+        globalMounts:
+          - path: /app/Config
+            readOnly: true
+        type: secret
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+
+    service:
+      main:
+        controller: main
+        ports:
+          http:
+            port: 8080

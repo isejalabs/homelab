@@ -1,0 +1,34 @@
+---
+# ImmichFrame settings (file mode, https://immichframe.dev/docs/getting-started/configuration). Unknown keys stop the
+# start, and the file is read at the start only (README.md, "Changing the settings"). External Secrets renders this file
+# as a template into the Secret `immichframe`, next to the API key files; it holds no secret itself.
+General:
+  Language: de
+  UnitSystem: metric
+  ClockFormat: "HH:mm" # date-fns pattern, 24-hour clock
+  ClockDateFormat: "eee, d. MMM" # date-fns pattern, for example "So., 29. Nov."
+  PhotoDateFormat: "eee, d. MMM yyyy"
+
+# Two entries per Immich account, with the same API key: ImmichFrame shows only memories when an entry has memories and
+# no album, person, tag or favourite selected, and it does not apply ImagesFromDays to memories.
+Accounts:
+  # account 1: memories
+  - ImmichServerUrl: &url http://immich-server.immich.svc.cluster.local:2283
+    ApiKeyFile: &account1 /app/Config/api-key-account-1
+    ShowMemories: true
+    ShowVideos: true
+  # account 1: the last 33 days
+  - ImmichServerUrl: *url
+    ApiKeyFile: *account1
+    ImagesFromDays: &days 33
+    ShowVideos: true
+  # account 2: memories
+  - ImmichServerUrl: *url
+    ApiKeyFile: &account2 /app/Config/api-key-account-2
+    ShowMemories: true
+    ShowVideos: true
+  # account 2: the last 33 days
+  - ImmichServerUrl: *url
+    ApiKeyFile: *account2
+    ImagesFromDays: *days
+    ShowVideos: true
