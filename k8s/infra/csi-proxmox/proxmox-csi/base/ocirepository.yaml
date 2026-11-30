@@ -7,7 +7,7 @@ metadata:
 spec:
   interval: 1h
   ref:
-    digest: sha256:affb62f57515bf4602ffa847cf0ede867d3f3f0cb4028f54c46d894469e36fe5
-    tag: 0.5.16
+    digest: sha256:3bec3459e1aae65df3449094282c83bff850f06a57e27b8d5ae6c8bc74cd7e48
+    tag: 0.5.17
   url: oci://ghcr.io/sergelogvinov/charts/proxmox-csi-plugin
 
