@@ -15,7 +15,7 @@ yq = "4.54.3"
 kind = "0.33.0"
 
 # SOPS secrets (scripts/tools/sops-*-all.sh)
-age = "1.3.2"
+age = "1.4.0"
 sops = "3.13.3"
 
 # CI cross-resource Flux validation (flate-test.yml)
