@@ -17,18 +17,18 @@ Accounts:
     ApiKeyFile: &account1 /app/Config/api-key-account-1
     ShowMemories: true
     ShowVideos: true
-  # account 1: the last 33 days
-  - ImmichServerUrl: *url
-    ApiKeyFile: *account1
-    ImagesFromDays: &days 33
-    ShowVideos: true
+#  # account 1: the last 33 days
+#  - ImmichServerUrl: *url
+#    ApiKeyFile: *account1
+#    ImagesFromDays: &days 33
+#    ShowVideos: true
   # account 2: memories
   - ImmichServerUrl: *url
     ApiKeyFile: &account2 /app/Config/api-key-account-2
     ShowMemories: true
     ShowVideos: true
-  # account 2: the last 33 days
-  - ImmichServerUrl: *url
-    ApiKeyFile: *account2
-    ImagesFromDays: *days
-    ShowVideos: true
+#  # account 2: the last 33 days
+#  - ImmichServerUrl: *url
+#    ApiKeyFile: *account2
+#    ImagesFromDays: *days
+#    ShowVideos: true
