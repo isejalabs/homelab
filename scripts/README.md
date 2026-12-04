@@ -22,5 +22,5 @@ Then add its row to the README of that folder (the index check enforces it) and 
 
 ## Conventions
 
-- Shell scripts default to `#!/bin/sh` unless a feature genuinely requires bash (e.g. arrays, `[[ ]]`, `set -o pipefail`); the `longhorn` and `proxmox` scripts, `ops/kopiur/create.sh` and the SOPS bulk scripts are bash, the rest is POSIX `sh`.
+- Shell scripts default to `#!/bin/sh` unless a feature genuinely requires bash (e.g. arrays, `[[ ]]`, `set -o pipefail`); the `longhorn` and `proxmox` scripts, `ops/kopiur/create.sh`, `ops/kopiur/reset-staging.sh` and the SOPS bulk scripts are bash, the rest is POSIX `sh`.
 - A script finds `lib/` through `SCRIPTS_DIR`, which every script sets to this folder itself: `$(dirname -- "$0")/..` in `ci/` and `tools/`, `/../..` in `ops/<domain>/` (the exact line is in the usage comment of [`lib/common.sh`](lib/common.sh)). The `check-*` scripts derive the repo root from it.
