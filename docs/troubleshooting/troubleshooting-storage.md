@@ -80,6 +80,25 @@ kubectl delete volumes.longhorn.io <name> -n longhorn-system
 
 For proxmox-csi, the equivalent cleanup is the Terragrunt state-removal flow in [`terragrunt/README.md`](../../terragrunt/README.md#prevent-deletion-of-proxmox-volumes), not a plain `kubectl delete` — these volumes are Terragrunt-managed, so removing just the Kubernetes object without updating Terraform state leaves it dangling there instead.
 
+## 4. A kopiur backup stays `Running`, its mover pod in `ContainerCreating`
+
+A `Snapshot` that never reaches `Succeeded` or `Failed` while its mover pod is stuck in `ContainerCreating` for more than a few minutes:
+
+```sh
+kubectl get snapshot -n <namespace>
+kubectl describe pod -n <namespace> <mover-pod>
+```
+
+`FailedAttachVolume` events on the staging PVC (`<snapshot>-src`) naming `data locality strict-local requires the volume and replica to stay on the same node` mean the staging class is still `strict-local`: the clone's replica was placed on a different node than the one the pod was scheduled on, and the attach is denied for good. The staging classes use `dataLocality: best-effort` for exactly this reason ([#2529](https://github.com/isejalabs/homelab/issues/2529), [`app-storage.md`](../operations/app-storage.md#storage-classes)), so check that the class in the cluster has it:
+
+```sh
+kubectl get storageclass longhorn-scratch-ext4 longhorn-scratch-xfs -o custom-columns=NAME:.metadata.name,LOCALITY:.parameters.dataLocality
+```
+
+An earlier transient `volume is not ready for workloads: volume request cloning data but has not finished copying data` on the same PVC is normal while Longhorn copies the clone and clears by itself; only a persistent attach error is a problem. kopiur does not time such a run out (the mover Job's `activeDeadlineSeconds` is 48 h, and its wedged-pod detection only covers `Unschedulable` pods), so clean it up by hand: delete the stuck `Snapshot` (its finalizer removes the staging PVC and the `VolumeSnapshot`), then start a fresh backup with `just backup::kopiur::create <app> -n <namespace>` (see [`kopiur-backup-restore.md`](../backup/kopiur-backup-restore.md#trigger-a-manual-backup)).
+
+A whole batch of runs hanging at the same time usually has a different cause upstream: while the S3 repository is unreachable, every `Snapshot` waits in `RepositoryNotReady` and they all start at once when it returns.
+
 ## Verify the fix actually took
 
 - PVC case: `kubectl get pvc <name> -n <namespace>` shows `Bound`, and the owning Pod actually starts (`kubectl get pod -n <namespace>` → `Running`) — a `Bound` PVC with a Pod still stuck elsewhere means the storage issue is fixed but something else isn't.
