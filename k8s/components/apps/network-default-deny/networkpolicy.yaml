@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# Selects every pod of the namespace and switches it to default deny for ingress and egress (ADR 0021). The only
+# thing it allows is DNS to CoreDNS, through Cilium's DNS proxy: that is what lets a workload's policy allow an
+# egress destination by name (`toFQDNs`). Everything else comes from the workloads' own policies, which add to this
+# one. Not policy-checked and so still working: kubelet probes, `kubectl exec`, `logs` and `port-forward`.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s-app: kube-dns
+            k8s:io.kubernetes.pod.namespace: kube-system
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+  enableDefaultDeny:
+    egress: true
+    ingress: true
+  endpointSelector: {}

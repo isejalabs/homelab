@@ -5,3 +5,7 @@ namespace: keycloak
 
 resources:
   - ns.yaml
+
+components:
+  # default-deny network policy for the namespace (ADR 0021); the allows are in the units keycloak and keycloak-operator
+  - ../../../../components/apps/network-default-deny

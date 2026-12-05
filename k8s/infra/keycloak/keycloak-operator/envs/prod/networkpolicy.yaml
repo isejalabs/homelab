@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The operator only talks to the Kubernetes API (watching the Keycloak CR, writing the StatefulSet, Services and
+# Secrets); nothing connects to it but the kubelet's probes, which no policy checks. Takes effect once the namespace
+# is default-deny (the `network-default-deny` component in `_ns`, ADR 0021); on its own it changes nothing.
+# prod: copy of ../../base/networkpolicy.yaml (prod does not include base), keep the two in step.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: keycloak-operator
+spec:
+  egress:
+    - toEntities:
+        - kube-apiserver
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak-operator
