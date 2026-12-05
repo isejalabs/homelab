@@ -25,3 +25,8 @@ spec:
     egress: true
     ingress: true
   endpointSelector: {}
+  # An empty ingress rule allows nothing. It is needed all the same: Cilium only honours `enableDefaultDeny.ingress`
+  # of a policy that has ingress rules, and without it the workloads' additive allows (`enableDefaultDeny: false`)
+  # leave the pods open to every source (Cilium adds `allow-any-ingress`; seen in dev, 1.19.11).
+  ingress:
+    - {}
