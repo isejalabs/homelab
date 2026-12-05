@@ -152,7 +152,7 @@ inputs = {
       ram_dedicated = local.work_ram
       startup       = local.work_startup
       vlan_id       = local.vlan_id
-      # update        = true
+      update        = true
     }
     "${local.env}-work-02.${local.domain}" = {
       host_node     = "pve4"
