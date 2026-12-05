@@ -33,21 +33,21 @@ checksum = "sha256:daa3d58fd20852a40607c1f0f7b4e1cc982c266e0894568d7ac3fdc8e70b9
 url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.43.0/op_darwin_arm64_v2.43.0.zip"
 
 [[tools."github:home-operations/flate"]]
-version = "0.8.0"
+version = "0.8.2"
 backend = "github:home-operations/flate"
-specifiers = ["v0.8.0"]
+specifiers = ["v0.8.2"]
 
 [tools."github:home-operations/flate"."platforms.linux-x64"]
-checksum = "sha256:76940fb6ff060e09a40e1a835fc9c5cd24e18fdd29e4e79382852821e0ac01c2"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768879874"
+checksum = "sha256:04ace7eae3a7f4ed3b3636ce08aeb5f5146866476501005c820efbde0656f2a1"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.2/flate_0.8.2_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/822362512"
+provenance = "github-attestations"
 
 [tools."github:home-operations/flate"."platforms.macos-arm64"]
-checksum = "sha256:b881cfbef651084d0c9b97c6c2d60103022b43a2caeddc1d06febf93c065dd7d"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768879873"
+checksum = "sha256:cc64c10e315d163066719a962e3284d946ea7c794f093cc06e47464c056429ab"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.2/flate_0.8.2_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/822362507"
+provenance = "github-attestations"
 
 [[tools."github:mitsuhiko/minijinja"]]
 version = "2.24.0"
