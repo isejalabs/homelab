@@ -10,6 +10,7 @@ resources:
   - ns.yaml
   - deployment.yaml
   - svc.yaml
+  - networkpolicy.yaml
 configMapGenerator:
   - name: unbound-env
     literals:
