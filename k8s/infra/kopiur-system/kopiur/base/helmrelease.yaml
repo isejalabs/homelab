@@ -40,10 +40,10 @@ spec:
       requests:
         cpu: 100m
     webhook:
-      # requests are the chart default, the limit is the one the chart suggests in a comment; live usage (dev/qa, 2026-12) is ~4Mi
+      # below the chart default (25m/64Mi, 512Mi suggested limit): live usage (dev/qa, 2026-12) is ~1m and 3-4Mi
       resources:
         limits:
-          memory: 512Mi
+          memory: 128Mi
         requests:
-          cpu: 25m
-          memory: 64Mi
+          cpu: 10m
+          memory: 16Mi
