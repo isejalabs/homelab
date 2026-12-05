@@ -6,6 +6,6 @@ metadata:
   name: cilium
 spec:
   ref:
-    digest: sha256:46a9b2187941442fd62825f8cbb6597dc6a73c714721a9ff039d0c75ebb64c7f
-    tag: 1.18.17
+    digest: sha256:e9e0e95fa728c3f3b6dcf718bfaa085fe53d6f3d8e5c57154c577c7624b096e6
+    tag: 1.19.11
   url: oci://quay.io/cilium/charts/cilium
