@@ -203,6 +203,7 @@ inputs = {
       ram_dedicated = 8192
       startup       = local.work_startup
       vlan_id       = local.vlan_id
+      update        = true
       talos_config_patches = [
         "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/bulk-worker-1.14.yaml",
       ]
