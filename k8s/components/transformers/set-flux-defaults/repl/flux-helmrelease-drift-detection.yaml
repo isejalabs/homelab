@@ -1,0 +1,17 @@
+# set .spec.driftDetection.mode of every Flux HelmRelease to FLUX_DRIFT_DETECTION_MODE from the cluster-param ConfigMap,
+# except one labelled homelab.iseja.net/self-managed-drift-detection, which sets its own mode. Only the mode is set:
+# a HelmRelease's own spec.driftDetection.ignore list is kept.
+- source:
+    kind: ConfigMap
+    name: cluster-param
+    fieldPath: data.FLUX_DRIFT_DETECTION_MODE
+  targets:
+    - select:
+        kind: HelmRelease
+        group: helm.toolkit.fluxcd.io
+      reject:
+        - labelSelector: homelab.iseja.net/self-managed-drift-detection
+      fieldPaths:
+        - spec.driftDetection.mode
+      options:
+        create: true
