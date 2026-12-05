@@ -9,7 +9,6 @@ resources:
 
 patches:
   - path: backup-target.yaml
-  - path: csi-replicacount.yaml
   - path: helm-version.yaml
   - path: http-route-oauth2-proxy.yaml
     target:
