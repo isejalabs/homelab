@@ -19,4 +19,16 @@ spec:
     monitoring:
       serviceMonitor:
         enabled: true
+    # maxUnavailable, not minAvailable: environments that run a single replica must still let a node drain
+    podDisruptionBudget:
+      maxUnavailable: 1
     replicaCount: 1
+    # prod, qa and rebuild run two replicas: keep them on different nodes when there are enough
+    topologySpreadConstraints:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/instance: snapshot-controller
+            app.kubernetes.io/name: snapshot-controller
+        maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway

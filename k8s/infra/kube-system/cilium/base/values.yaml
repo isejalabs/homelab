@@ -48,6 +48,10 @@ operator:
     - --leader-election-lease-duration=60s
     - --leader-election-renew-deadline=40s
     - --leader-election-retry-period=10s
+  # Two replicas (chart default), kept on different nodes by the chart's required anti-affinity
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
   resources:
     limits:
       cpu: 500m
