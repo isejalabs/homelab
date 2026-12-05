@@ -1,0 +1,170 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The allows of the Keycloak server in the default-deny namespace `keycloak` (ADR 0022). On their own these policies
+# change nothing (`enableDefaultDeny: false`); the namespace's `default-deny` policy makes them the whole list.
+# Browsers and every OIDC client, also the ones inside the cluster, reach Keycloak through a Gateway, which arrives as
+# the Cilium entity `ingress`; no pod connects to it directly.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: keycloak
+spec:
+  egress:
+    # the database
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: keycloak-db
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # JGroups cache cluster between Keycloak pods (one instance today, kept for a second one)
+    - toEndpoints:
+        - matchLabels:
+            app: keycloak
+            app.kubernetes.io/instance: keycloak
+      toPorts:
+        - ports:
+            - port: "7800"
+              protocol: TCP
+            - port: "57800"
+              protocol: TCP
+    # LDAPS to the UCS domain controllers: the connection_urls of the user federation in
+    # terragrunt/_envcommon/keycloak-realm.hcl; change both together
+    - toFQDNs:
+        - matchName: adelheid.dir.iseja.net
+        - matchName: baerbel.dir.iseja.net
+      toPorts:
+        - ports:
+            - port: "7636"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app: keycloak
+      app.kubernetes.io/instance: keycloak
+  ingress:
+    # HTTP from the Gateways (internal and external alike: both run in Cilium's Envoy and share the entity)
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # JGroups from the other Keycloak pods
+    - fromEndpoints:
+        - matchLabels:
+            app: keycloak
+            app.kubernetes.io/instance: keycloak
+      toPorts:
+        - ports:
+            - port: "7800"
+              protocol: TCP
+            - port: "57800"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The CloudNativePG cluster `keycloak-db` (instances and the operator's initdb/join job pods): PostgreSQL only for
+# Keycloak, the dump and restore jobs and its own instances; the instance manager's status port (8000) only for the
+# operator and its own instances.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: keycloak-db
+spec:
+  egress:
+    # the instance manager watches its Cluster object
+    - toEntities:
+        - kube-apiserver
+    # replication and status between instances
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: keycloak-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "8000"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: keycloak-db
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: keycloak
+            app.kubernetes.io/instance: keycloak
+        - matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: In
+              values:
+                - keycloak-db-dump
+                - keycloak-db-restore
+        - matchLabels:
+            cnpg.io/cluster: keycloak-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: keycloak-db
+        - matchLabels:
+            app.kubernetes.io/name: cloudnative-pg
+            k8s:io.kubernetes.pod.namespace: cnpg-system
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The pods of the dump CronJob (cronjob-dump.yaml) and of the restore script's Jobs
+# (scripts/ops/keycloak/db-restore.sh), which are built from the CronJob and need the same destinations.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: keycloak-db-dump
+spec:
+  egress:
+    # pg_dump and pg_restore
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: keycloak-db
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # the bucket on RustFS (AWS_ENDPOINT_URL)
+    - toFQDNs:
+        - matchName: fiona.home.iseja.net
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    # the pinned age release (fetch-age; GitHub redirects the asset download to *.githubusercontent.com) and the
+    # healthchecks.io heartbeat (HEARTBEAT_URL)
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: hc-ping.com
+        - matchPattern: "*.githubusercontent.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - keycloak-db-dump
+          - keycloak-db-restore

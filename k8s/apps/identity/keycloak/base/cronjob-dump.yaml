@@ -12,6 +12,10 @@ spec:
       activeDeadlineSeconds: 900
       backoffLimit: 2
       template:
+        metadata:
+          labels:
+            # selected by the network policy keycloak-db-dump (networkpolicy.yaml)
+            app.kubernetes.io/name: keycloak-db-dump
         spec:
           containers:
             - name: upload

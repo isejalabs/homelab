@@ -40,7 +40,7 @@ Searched in the repository for `longhorn-frontend`, `longhorn-backend` and port 
 | Secret `oauth2-proxy` (client ID, client secret, cookie secret) | 1Password items `keycloak-oidc-longhorn-admin#<env>` (written by Terragrunt: username = client ID, password = client secret) and `oauth2-proxy-longhorn#<env>` (field `cookie-secret`), External Secrets |
 | UCS group `sec.app.longhorn.admin` with `bob-adm` | UCS, owner's go needed ([`ucs-groups.md`](ucs-groups.md)) |
 
-The policy is the first `CiliumNetworkPolicy` of the repository; the model for the others is [#1995](https://github.com/isejalabs/homelab/issues/1995). It is deliberately narrow: it selects only the UI pods, so nothing else changes behaviour. The manager API stays protected by the chart's own `NetworkPolicy`, and only the UI (now behind the proxy) can reach it from outside Longhorn.
+The policy was the first `CiliumNetworkPolicy` of the repository; the model for the others is [ADR 0022](../decisions/0022-network-policy-model.md), which keeps this one as it is. It is deliberately narrow: it selects only the UI pods, so nothing else changes behaviour. The manager API stays protected by the chart's own `NetworkPolicy`, and only the UI (now behind the proxy) can reach it from outside Longhorn.
 
 kubelet probes and `kubectl port-forward` are not affected (host and loopback traffic): with the policy applied the UI pod stayed Ready and the port-forward answered in `dev`, `qa` and `prod` ([Rollout](#rollout)).
 
