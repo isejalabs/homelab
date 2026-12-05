@@ -163,7 +163,7 @@ The model is [ADR 0022](../decisions/0022-network-policy-model.md): a namespace 
 
 | Namespace | Default deny | Allows |
 | --- | --- | --- |
-| `keycloak` | planned, after the allows are in every environment ([#1995](https://github.com/isejalabs/homelab/issues/1995)) | [`keycloak`](../../k8s/apps/identity/keycloak/base/networkpolicy.yaml) (server, `keycloak-db`, dump and restore jobs), [`keycloak-operator`](../../k8s/infra/keycloak/keycloak-operator/base/networkpolicy.yaml) |
+| `keycloak` | yes ([#1995](https://github.com/isejalabs/homelab/issues/1995)) | [`keycloak`](../../k8s/apps/identity/keycloak/base/networkpolicy.yaml) (server, `keycloak-db`, dump and restore jobs), [`keycloak-operator`](../../k8s/infra/keycloak/keycloak-operator/base/networkpolicy.yaml) |
 
 Single-purpose policies outside that model, each admitting only a login proxy to an application without a login of its own ([ADR 0016](../decisions/0016-identity-and-web-sso.md), point 8): `longhorn-ui-only-from-oauth2-proxy` in [`longhorn-auth`](../../k8s/infra/longhorn-system/longhorn-auth/base/networkpolicy.yaml) ([`longhorn-sso.md`](../identity/longhorn-sso.md)) and `zigbee2mqtt-only-from-oauth2-proxy` in [`zigbee2mqtt-auth`](../../k8s/apps/home-automation/zigbee2mqtt-auth/base/networkpolicy.yaml) ([`zigbee2mqtt-sso.md`](../identity/zigbee2mqtt-sso.md)). The Longhorn chart ships a `NetworkPolicy` for its manager.
 
