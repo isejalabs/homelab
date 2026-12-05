@@ -11,6 +11,7 @@ resources:
   - externalsecret.yaml
   - http-route.yaml
   - keycloak.yaml
+  - networkpolicy.yaml
 
 replacements:
   # the dump job runs pg_dump from the very image the server runs (cluster.yaml is the one place that states it)

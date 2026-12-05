@@ -8,6 +8,7 @@ data:
   CLUSTER_ENVIRONMENT: dev
   DOMAIN_BASE: dev.iseja
   DOMAIN_TLD: net
+  FLUX_DRIFT_DETECTION_MODE: warn
   FLUX_RECONCILIATION_INTERVAL: 10m
   # PTR zone for this env's own 10.8.3.0/24 LB-IP range -- the third
   # octet (3) must match k8s/infra/kube-system/cilium/envs/dev/ip-pool-bgp.yaml's

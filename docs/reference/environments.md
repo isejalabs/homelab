@@ -87,6 +87,16 @@ Failed `Kustomization`s are retried every `1m` in all environments (`spec.retryI
 
 This grouping doesn't line up with the app-deployment split in [the conceptual doc](../architecture/environments.md#1-which-apps-run-there--the-flux-minimalfull-split) — it's its own axis, and no comment in the repo states the rationale explicitly. The most plausible reading (flagged here as inferred, not confirmed): `head`/`prod`/`qa` carry real, steady-state application state that doesn't need fast convergence and benefits from less reconciliation churn, while the other five are more actively iterated on during development/testing and get faster feedback.
 
+## Flux drift detection
+
+The same `cluster-param` sets `FLUX_DRIFT_DETECTION_MODE`, which [`set-flux-defaults`](../../k8s/components/transformers/set-flux-defaults/README.md) copies into `spec.driftDetection.mode` of every `HelmRelease`:
+
+| env | mode |
+| --- | --- |
+| all 8 | `warn` |
+
+`warn` reports a change made outside Flux to an object of a chart (a Warning event with reason `DriftDetected`, the condition `Drifted=True`), `enabled` also reverts it. An environment moves to `enabled` after a week with `warn` and no unexplained drift report, in the order non-production, `qa`, `prod` ([ADR 0021](../decisions/0021-helmrelease-drift-detection.md)).
+
 ## Domain and naming
 
 Every non-prod environment's domain gets an environment prefix via the [`prefix-domain`](../architecture/kustomize.md#transformers-and-replacements) component (e.g. `dev-adguard.dev.iseja.net`); `prod` is the sole environment that omits it, giving prod's hostnames the bare form (`adguard.prod.iseja.net`) — confirmed uniformly across all 7 non-prod [`k8s/components/envs/<env>/kustomization.yaml`](../../k8s/components/envs/) files, each including `../../transformers/prefix-domain`; prod's is the only one that comments it out.

@@ -116,6 +116,13 @@ spec:
             command: ["/bin/sh", "/scripts/bootstrap-zone.sh"]
             env: *zoneEnv
             image: *image
+            # pdnsutil against the same SQLite database as the main container, one zone at a time; runs for seconds
+            resources:
+              limits:
+                memory: 128Mi
+              requests:
+                cpu: 10m
+                memory: 32Mi
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:

@@ -35,6 +35,14 @@ spec:
       requests:
         cpu: 10m
         memory: 64Mi
+    # one-shot cmctl check after install/upgrade; same size as the webhook, with room for the client's API discovery
+    startupapicheck:
+      resources:
+        limits:
+          memory: 128Mi
+        requests:
+          cpu: 10m
+          memory: 32Mi
     webhook:
       resources:
         limits:

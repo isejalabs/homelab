@@ -9,4 +9,13 @@ spec:
     kind: OCIRepository
     name: *name
   interval: 1h
+  values:
+    # Below the chart default (100m/200Mi, sized for up to 100 nodes); the upstream README ("Scaling") allows lowering it in
+    # proportion to the node count. Live usage (dev/qa, 2026-12, 4-6 nodes) is ~3m and ~40Mi. The chart sets no limit.
+    resources:
+      limits:
+        memory: 512Mi
+      requests:
+        cpu: 25m
+        memory: 64Mi
 

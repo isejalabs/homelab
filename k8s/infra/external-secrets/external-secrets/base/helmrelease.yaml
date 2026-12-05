@@ -11,6 +11,15 @@ spec:
   interval: 1h
   timeout: 10m
   values:
+    # Requests from live usage (dev/qa, 2026-12): controller ~40Mi, cert-controller ~60Mi, webhook 33-89Mi; the chart sets
+    # none. The controller's limit is higher because its cache grows with the number of ExternalSecrets and Secrets.
+    certController:
+      resources:
+        limits:
+          memory: 256Mi
+        requests:
+          cpu: 10m
+          memory: 96Mi
     grafanaDashboard:
       enabled: true
     leaderElect: true
@@ -18,6 +27,12 @@ spec:
     leaderElectionLeaseDuration: 60s
     leaderElectionRenewDeadline: 40s
     leaderElectionRetryPeriod: 10s
+    resources:
+      limits:
+        memory: 512Mi
+      requests:
+        cpu: 10m
+        memory: 64Mi
     serviceMonitor:
       enabled: true
     webhook:
@@ -25,6 +40,12 @@ spec:
         enabled: true
         maxUnavailable: 1
       replicaCount: 2
+      resources:
+        limits:
+          memory: 256Mi
+        requests:
+          cpu: 10m
+          memory: 128Mi
       # The chart adds the webhook's selector labels as labelSelector
       topologySpreadConstraints:
         - maxSkew: 1

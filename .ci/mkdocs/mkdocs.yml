@@ -204,6 +204,7 @@ nav:
   - Flux Operator SSO component: k8s/components/apps/flux-operator-sso/README.md
   - Immich SSO component: k8s/components/apps/immich-sso/README.md
   - Kopiur component: k8s/components/apps/kopiur/README.md
+  - Network default-deny component: k8s/components/apps/network-default-deny/README.md
   - OAuth2 Proxy component: k8s/components/apps/oauth2-proxy/README.md
   - Priority-high component: k8s/components/apps/priority-high/README.md
   - Storage component: k8s/components/apps/storage/README.md
@@ -294,6 +295,8 @@ nav:
   - "ADR 0018 · Media source of truth: Lightroom Classic and Immich": docs/decisions/0018-media-source-of-truth.md
   - "ADR 0019 · Public disclosure of homelab details": docs/decisions/0019-public-disclosure-policy.md
   - "ADR 0020 · OPNsense administrator login through OIDC": docs/decisions/0020-opnsense-administrator-login.md
+  - "ADR 0021 · Drift detection for Flux HelmReleases": docs/decisions/0021-helmrelease-drift-detection.md
+  - "ADR 0022 · Network policy model: default deny per namespace": docs/decisions/0022-network-policy-model.md
 - Audits and plans (dated snapshots):
   - Audits:
     - Index: docs/audits/README.md
