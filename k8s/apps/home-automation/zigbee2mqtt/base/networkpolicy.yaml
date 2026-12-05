@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The egress allows of Zigbee2MQTT in the default-deny namespace `zigbee2mqtt` (ADR 0022). On their own they change
+# nothing (`enableDefaultDeny: false`); the namespace's `default-deny` policy makes them the whole list. The ingress side
+# (only the oauth2-proxy, port 8080) is the policy `zigbee2mqtt-only-from-oauth2-proxy` of the unit `zigbee2mqtt-auth`,
+# which stays as it is. The coordinator is a USB stick (SERIAL_PORT in the HelmRelease), not a network device.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: zigbee2mqtt
+spec:
+  egress:
+    # the MQTT broker outside the cluster: ZIGBEE2MQTT_CONFIG_MQTT_SERVER in helmrelease.yaml; change both together
+    - toFQDNs:
+        - matchName: mqtt.home.iseja.net
+      toPorts:
+        - ports:
+            - port: "8883"
+              protocol: TCP
+    # firmware images for the over-the-air device updates: the Zigbee2MQTT OTA index and its images are served from GitHub
+    # (raw.githubusercontent.com). Other manufacturers' own download hosts are not listed: an update from one of them
+    # fails until its host is added here.
+    - toFQDNs:
+        - matchName: github.com
+        - matchPattern: "*.githubusercontent.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: zigbee2mqtt
+      app.kubernetes.io/name: zigbee2mqtt
