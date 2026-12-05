@@ -4,7 +4,7 @@ status: current
 
 # Keycloak exposure and trust boundaries
 
-How Keycloak can be reached, which request headers it trusts, and why there is no network policy around it yet. The review behind this page is [#1945](https://github.com/isejalabs/homelab/issues/1945), part of [#1937](https://github.com/isejalabs/homelab/issues/1937); the identity design is [ADR 0016](../decisions/0016-identity-and-web-sso.md).
+How Keycloak can be reached, which request headers it trusts, and which network policies restrict it. The review behind this page is [#1945](https://github.com/isejalabs/homelab/issues/1945), part of [#1937](https://github.com/isejalabs/homelab/issues/1937); the identity design is [ADR 0016](../decisions/0016-identity-and-web-sso.md).
 
 **On this page:** [Decisions](#decisions) · [Admin console on the issuer hostname](#admin-console-on-the-issuer-hostname) · [Trusted proxy headers](#trusted-proxy-headers) · [Network policies](#network-policies) · [Verified and not verified](#verified-and-not-verified)
 
@@ -14,7 +14,7 @@ How Keycloak can be reached, which request headers it trusts, and why there is n
 | --- | --- |
 | `/admin` and `/realms/master` answer on the same hostname as the user-facing realms | Accepted, see [below](#admin-console-on-the-issuer-hostname) |
 | Keycloak believes any `X-Forwarded-*` header that reaches it | Fixed at the route: the Gateway drops the client's `X-Forwarded-Host`, `-Port` and `-Prefix`, see [below](#trusted-proxy-headers) |
-| No network policy around Keycloak and `keycloak-db` | The namespace `keycloak` is the first to get default deny ([ADR 0022](../decisions/0022-network-policy-model.md)); the allows are in place, the opt-in follows, see [below](#network-policies) |
+| No network policy around Keycloak and `keycloak-db` | The namespace `keycloak` is default-deny ([ADR 0022](../decisions/0022-network-policy-model.md)), with allows per workload, see [below](#network-policies) |
 
 ## Admin console on the issuer hostname
 
@@ -56,9 +56,7 @@ done
 
 ## Network policies
 
-The model is [ADR 0022](../decisions/0022-network-policy-model.md), decided in [#1995](https://github.com/isejalabs/homelab/issues/1995): the namespace `keycloak` becomes default-deny, and [`networkpolicy.yaml`](../../k8s/apps/identity/keycloak/base/networkpolicy.yaml) of the unit allows what is left. Keycloak takes connections only from the Gateway (8080) and from other Keycloak pods (JGroups); `keycloak-db` only from Keycloak, the dump and restore jobs, its own instances and the CloudNativePG operator. Outgoing, Keycloak reaches the database and the UCS domain controllers (LDAPS), the dump job the database, RustFS, GitHub (the `age` download) and healthchecks.io. The operator's own `NetworkPolicy`, which opened 8080 and 9000 to every pod, is switched off. The allows are merged first and change nothing on their own; the namespace opts in in a second step ([`network.md`](../architecture/network.md#network-policies)). Until then Keycloak and `keycloak-db` still accept connections from every pod.
-
-The Keycloak part of that decision, as input: ingress to Keycloak from the Gateway only; ingress to `keycloak-db` from Keycloak and the dump and restore jobs only; egress from Keycloak to the UCS domain controllers (LDAPS) and from the dump job to RustFS.
+The model is [ADR 0022](../decisions/0022-network-policy-model.md), decided in [#1995](https://github.com/isejalabs/homelab/issues/1995): the namespace `keycloak` is default-deny, and [`networkpolicy.yaml`](../../k8s/apps/identity/keycloak/base/networkpolicy.yaml) of the unit allows what is left. Keycloak takes connections only from the Gateway (8080) and from other Keycloak pods (JGroups); `keycloak-db` only from Keycloak, the dump and restore jobs, its own instances and the CloudNativePG operator. Outgoing, Keycloak reaches the database and the UCS domain controllers (LDAPS), the dump job the database, RustFS, GitHub (the `age` download) and healthchecks.io. The operator's own `NetworkPolicy`, which opened 8080 and 9000 to every pod, is switched off. The allows were merged first, and the namespace opted in in a second step, as [`network.md`](../architecture/network.md#network-policies) prescribes.
 
 ## Verified and not verified
 

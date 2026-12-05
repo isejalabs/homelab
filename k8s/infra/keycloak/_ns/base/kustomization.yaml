@@ -3,5 +3,10 @@ kind: Kustomization
 
 namespace: keycloak
 
+components:
+  # Default deny for ingress and egress (ADR 0022); the allows are in the
+  # keycloak and keycloak-operator units.
+  - ../../../../components/apps/network-default-deny
+
 resources:
   - ns.yaml
