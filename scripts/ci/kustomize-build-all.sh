@@ -68,8 +68,10 @@ check_keycloak_hostnames() {
 # Listed into a file rather than piped into the while loop below, so the loop runs in the
 # current shell (not a subshell) and `status` set inside it is still visible at `exit $status`.
 list=$(mktemp)
-trap 'rm -f "$list"' EXIT
+helmreleases=$(mktemp)
+trap 'rm -f "$list" "$helmreleases"' EXIT
 find k8s -name kustomization.yaml > "$list"
+grep -rlE --include='*.yaml' '^kind: HelmRelease' k8s > "$helmreleases"
 
 status=0
 
@@ -91,15 +93,14 @@ check_keycloak_hostnames
 # HelmRelease sets itself, unless it carries the opt-out label (see k8s/components/transformers/set-flux-defaults,
 # ADR 0021). A HelmRelease (a file with its chart reference) that sets spec.driftDetection.mode without the label
 # would be overwritten silently. A patch in envs/<env> is applied after the component and needs no label.
-# shellcheck disable=SC2044 # paths under k8s/ contain no whitespace
-for hr in $(grep -rlE --include='*.yaml' '^kind: HelmRelease' k8s); do
+while IFS= read -r hr; do
     if grep -qE '^  (chartRef|chart):' "$hr" &&
         grep -A3 '^  driftDetection:' "$hr" | grep -qE '^    mode:' &&
         ! grep -q 'homelab.iseja.net/self-managed-drift-detection' "$hr"; then
         log error "spec.driftDetection.mode is overwritten by set-flux-defaults, add the label homelab.iseja.net/self-managed-drift-detection" "file" "$hr"
         status=1
     fi
-done
+done < "$helmreleases"
 
 # A remote reference in a kustomization.yaml (an `https://` resource, a go-getter `git@`/`git::`/`github.com/...`
 # URL, a patch `path:` that is a URL) makes Flux's in-cluster `kustomize build` depend on the internet, so the unit
