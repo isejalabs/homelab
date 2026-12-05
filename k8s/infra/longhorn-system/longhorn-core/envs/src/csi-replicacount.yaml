@@ -6,6 +6,6 @@ metadata:
 spec:
   values:
     csi:
-      attacherReplicaCount: 2
-      provisionerReplicaCount: 2
-      snapshotterReplicaCount: 2
+      attacherReplicaCount: 1
+      provisionerReplicaCount: 1
+      snapshotterReplicaCount: 1
