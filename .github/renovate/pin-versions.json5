@@ -10,6 +10,13 @@
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)-(?<patch>\\d+)\\.(?<build>\\d+)\\.(?<revision>\\d+)$',
     },
     {
+      description: 'Keycloak database image <postgres major>.<minor>-system-trixie: stay on PostgreSQL 18, the newest major Keycloak supports (a major is an offline pg_upgrade, done by hand, see docs/identity/keycloak-backup-restore.md); minor, patch and digest updates stay manual PRs (#2540)',
+      allowedVersions: '/^18\\./',
+      matchPackageNames: [
+        'ghcr.io/cloudnative-pg/postgresql',
+      ],
+    },
+    {
       description: 'Immich server and machine learning must run the same version: one pull request for both images (the chart does not follow every Immich release, so the image tags in the HelmRelease are tracked separately, #2146)',
       groupName: 'immich',
       matchDatasources: ['docker'],
