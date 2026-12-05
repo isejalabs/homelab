@@ -183,6 +183,7 @@ inputs = {
       ram_dedicated = local.work_ram
       startup       = local.work_startup
       vlan_id       = local.vlan_id
+      update        = true
     }
     # Temporary large worker for the bulk import of the size test (#2147), on pve6 which is normally powered off: the
     # VM starts with the host (on_boot) and the node is NotReady while pve6 is off. The qa workloads must not depend on
