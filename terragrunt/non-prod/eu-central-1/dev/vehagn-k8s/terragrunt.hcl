@@ -182,7 +182,7 @@ inputs = {
       ram_dedicated = local.work_ram
       startup       = local.work_startup
       vlan_id       = local.vlan_id
-      # update        = true
+      update        = true
     }
     # On-demand worker for application development that needs much memory (Immich), on pve6 which is normally powered
     # off. It does not start with the host (on_boot): start it by hand when needed, the node is NotReady while it is off.
