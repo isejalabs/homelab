@@ -18,13 +18,14 @@ spec:
   values:
     csi:
       # -- Replica count of the CSI Attacher. When unspecified, Longhorn uses the default value ("3").
-      attacherReplicaCount: 1
+      # Two, not one: Longhorn's PodDisruptionBudget for the attacher and provisioner (minAvailable 1) blocks a node drain with a single replica.
+      attacherReplicaCount: 2
       # -- Replica count of the CSI Provisioner. When unspecified, Longhorn uses the default value ("3").
-      provisionerReplicaCount: 1
+      provisionerReplicaCount: 2
       # -- Replica count of the CSI Resizer. When unspecified, Longhorn uses the default value ("3").
       resizerReplicaCount: 1
       # -- Replica count of the CSI Snapshotter. When unspecified, Longhorn uses the default value ("3").
-      snapshotterReplicaCount: 1
+      snapshotterReplicaCount: 2
 
     defaultSettings:
       defaultDataPath: /var/mnt/longhorn
