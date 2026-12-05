@@ -114,6 +114,14 @@ spec:
     provider:
       name: rfc2136
 
+    # requests from live usage (dev/qa, 2026-12: 30-50Mi); the chart sets none
+    resources:
+      limits:
+        memory: 256Mi
+      requests:
+        cpu: 10m
+        memory: 64Mi
+
     sources:
       - gateway-httproute
       - service

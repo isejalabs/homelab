@@ -20,3 +20,10 @@ spec:
       serviceMonitor:
         enabled: true
     replicaCount: 1
+    # the chart's commented example (without its CPU limit); live usage (dev/qa, 2026-12) is 11-13Mi
+    resources:
+      limits:
+        memory: 128Mi
+      requests:
+        cpu: 10m
+        memory: 32Mi

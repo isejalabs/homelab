@@ -11,6 +11,44 @@ spec:
   interval: 1h
   timeout: 10m
   values:
+    # Requests are the chart defaults (10m/16Mi) where it has them; live usage (dev/qa, 2026-12) is 3-20Mi per sidecar and
+    # up to 45Mi for the node plugin. The chart sets no limits: the sidecars get room for their PV/node informer caches.
+    controller:
+      attacher:
+        resources: &sidecar
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+      plugin:
+        resources: *sidecar
+      provisioner:
+        resources: *sidecar
+      resizer:
+        resources: *sidecar
+    livenessprobe:
+      resources:
+        limits:
+          memory: 64Mi
+        requests:
+          cpu: 10m
+          memory: 16Mi
+    node:
+      driverRegistrar:
+        resources:
+          limits:
+            memory: 64Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+      plugin:
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 48Mi
     storageClass:
       - name: proxmox-csi
         cache: writethrough

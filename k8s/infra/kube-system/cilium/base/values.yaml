@@ -13,12 +13,28 @@ cgroup:
   autoMount:
     enabled: false
   hostRoot: /sys/fs/cgroup
+cni:
+  # the chart default since 1.19 (its CPU limit stays from the chart), stated here for older charts (poc) that set no memory limit
+  resources:
+    limits:
+      memory: 1Gi
+    requests:
+      cpu: 100m
+      memory: 10Mi
 
 ## enable egress gateway
 # URL: https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/
 egressGateway:
   enabled: true
 envoy:
+  # Live usage (dev/qa, 2026-12) is 3-7m and 15-60Mi; the chart sets none. The limit is generous because envoy carries the
+  # Gateway API data plane on every node and its memory grows with connections; an OOM kill drops that node's ingress.
+  resources:
+    limits:
+      memory: 1Gi
+    requests:
+      cpu: 10m
+      memory: 64Mi
   securityContext:
     capabilities:
       envoy: [NET_ADMIN, PERFMON, BPF]
@@ -29,6 +45,15 @@ gatewayAPI:
 hubble:
   enabled: false
 
+# The agent's short-lived init containers (config, mount-cgroup, apply-sysctl-overwrites, mount-bpf-fs,
+# clean-cilium-state); install-cni-binaries keeps the chart's own cni.resources. The chart sets none. The limit is generous:
+# an OOM kill here keeps the node's network from coming up.
+initResources:
+  limits:
+    memory: 512Mi
+  requests:
+    cpu: 10m
+    memory: 64Mi
 # https://docs.cilium.io/en/stable/network/concepts/ipam/
 ipam:
   mode: kubernetes

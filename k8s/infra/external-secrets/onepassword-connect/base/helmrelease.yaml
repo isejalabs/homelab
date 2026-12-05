@@ -16,8 +16,22 @@ spec:
       api:
         httpPort: 80
         imageRepository: ghcr.io/1password/connect-api
+        # limit is the chart default; the chart requests 200m CPU and no memory, live usage (dev/qa, 2026-12) is ~2m and 11-18Mi
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 32Mi
         serviceMonitor:
           enabled: true
       credentialsName: onepassword-connect-credentials-secret
       sync:
         imageRepository: ghcr.io/1password/connect-sync
+        # same size as connect-api; the chart sets none, live usage (dev/qa, 2026-12) is 8-12Mi
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 32Mi

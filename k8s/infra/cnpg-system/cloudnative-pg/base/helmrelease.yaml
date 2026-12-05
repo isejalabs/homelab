@@ -16,3 +16,10 @@ spec:
       grafanaDashboard:
         create: false
       podMonitorEnabled: false
+    # requests from live usage (dev/qa, 2026-12: ~35Mi); limit above the chart's own example (200Mi) since the cache grows with the number of clusters
+    resources:
+      limits:
+        memory: 256Mi
+      requests:
+        cpu: 10m
+        memory: 64Mi

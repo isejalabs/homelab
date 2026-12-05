@@ -9,4 +9,12 @@ spec:
     kind: OCIRepository
     name: *name
   interval: 1h
+  values:
+    # requests are the chart default (upstream scaling guidance); the chart sets no limit, live usage (dev/qa, 2026-12) is ~40Mi
+    resources:
+      limits:
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 200Mi
 
