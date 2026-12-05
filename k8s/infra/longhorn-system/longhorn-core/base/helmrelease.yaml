@@ -32,7 +32,12 @@ spec:
               spec:
                 template:
                   spec:
+                    # longhorn-manager is listed first, unchanged, to keep it the first container: a strategic-merge
+                    # patch naming only the sidecar moves the sidecar to index 0, and Longhorn's post-upgrade hook
+                    # takes the target image from containers[0], so it waits for the wrong image and every Helm
+                    # upgrade fails (app/post_upgrade.go, waitManagerUpgradeComplete).
                     containers:
+                      - name: longhorn-manager
                       - name: pre-pull-share-manager-image
                         resources:
                           limits:
