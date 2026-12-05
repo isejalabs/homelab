@@ -12,6 +12,10 @@ spec:
       activeDeadlineSeconds: 3600
       backoffLimit: 2
       template:
+        metadata:
+          labels:
+            # selected by the network policy immich-db-dump (networkpolicy.yaml)
+            app.kubernetes.io/name: immich-db-dump
         spec:
           containers:
             - name: upload

@@ -1,0 +1,127 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The CloudNativePG cluster `immich-db` (instances and the operator's initdb/join job pods): PostgreSQL only for the
+# Immich server, the dump and restore jobs and its own instances; the instance manager's status port (8000) only for
+# the operator and its own instances. The Secret `immich-db-app` is a superuser, which is why this matters.
+# On their own these policies change nothing (`enableDefaultDeny: false`) until the namespace opts in (ADR 0022).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: immich-db
+spec:
+  egress:
+    # the instance manager watches its Cluster object
+    - toEntities:
+        - kube-apiserver
+    # replication and status between instances
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: immich-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "8000"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: immich-db
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: immich
+            app.kubernetes.io/name: server
+        - matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: In
+              values:
+                - immich-db-dump
+                - immich-db-restore
+        - matchLabels:
+            cnpg.io/cluster: immich-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: immich-db
+        - matchLabels:
+            app.kubernetes.io/name: cloudnative-pg
+            k8s:io.kubernetes.pod.namespace: cnpg-system
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# Valkey, the job queue and cache of the Immich server: it connects to nothing and only the server connects to it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: immich-valkey
+spec:
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: immich-valkey
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: immich
+            app.kubernetes.io/name: server
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The pods of the dump CronJob (cronjob-dump.yaml) and of the restore script's Jobs
+# (scripts/ops/immich/db-restore.sh), which are built from the CronJob and need the same destinations.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: immich-db-dump
+spec:
+  egress:
+    # pg_dump and pg_restore
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: immich-db
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # the bucket on RustFS (AWS_ENDPOINT_URL)
+    - toFQDNs:
+        - matchName: fiona.home.iseja.net
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    # the pinned age release (fetch-age; GitHub redirects the asset download to *.githubusercontent.com) and the
+    # healthchecks.io heartbeat (HEARTBEAT_URL)
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: hc-ping.com
+        - matchPattern: "*.githubusercontent.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - immich-db-dump
+          - immich-db-restore

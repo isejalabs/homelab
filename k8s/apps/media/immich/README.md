@@ -31,6 +31,10 @@ Through the `internal` Gateway, subdomain `immich`; the general scheme is in [`r
 | `dev` | [https://dev-immich.dev.iseja.net](https://dev-immich.dev.iseja.net) |
 | `qa` | [https://qa-immich.qa.iseja.net](https://qa-immich.qa.iseja.net) |
 
+## Network policy
+
+The allows of the server and the machine learning pod are in [`base/networkpolicy.yaml`](base/networkpolicy.yaml), those of the database, Valkey and the dump jobs in [`immich-db`](../immich-db/base/networkpolicy.yaml); the model is [ADR 0022](../../../../docs/decisions/0022-network-policy-model.md) and the procedure [`network.md`](../../../../docs/architecture/network.md#network-policies). They are inert until the namespace opts in ([#2553](https://github.com/isejalabs/homelab/issues/2553)). What the server may do then: be reached by a Gateway and by ImmichFrame, and connect to the database, Valkey, the machine learning pod, the Gateway (the OIDC login by Keycloak's public host name) and `api.github.com` (the release check). The machine learning pod may download models from Hugging Face. The NFS volumes are mounted by the kubelet and not affected. A new outgoing destination (a map or geocoding service, a webhook, a notification target) needs a line in the policy first, and the symptom of a missing one is a timeout.
+
 ## Authentication
 
 In `dev` and `qa` (and in the `prod` overlay, which is not registered yet) people sign in with Keycloak, realm `iseja`; the settings, decisions and the account procedure are in [`immich-sso.md`](../../../../docs/identity/immich-sso.md) ([#1768](https://github.com/isejalabs/homelab/issues/1768)). The component [`immich-sso`](../../../components/apps/immich-sso/README.md) adds the OIDC settings and the client secret; `rebuild` has no Keycloak and keeps the **interim** local accounts with a password. In short:
