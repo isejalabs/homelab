@@ -29,6 +29,14 @@ spec:
     podSecurityContext:
       fsGroup: 1000
 
+    # requests from live usage (qa, 2026-12: ~70Mi), limit with headroom for imports and sync bursts; the chart sets none
+    resources:
+      limits:
+        memory: 512Mi
+      requests:
+        cpu: 10m
+        memory: 128Mi
+
     securityContext:
       runAsUser: 1000
       runAsGroup: 1000

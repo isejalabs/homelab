@@ -14,6 +14,78 @@ spec:
         namespace: longhorn-system
       version: "1.13.0"
   interval: 1h
+  # The chart has no resources values for these containers (only longhornManager and longhornGlobalManager, set below), so
+  # they are patched on the rendered objects. Live usage (dev/qa, 2026-12): driver deployer ~9Mi, UI ~2Mi, the image
+  # pre-pull sidecar ~1Mi. The Helm hook Jobs (post-upgrade, uninstall) are left as the chart renders them. Safe from
+  # set-priority-class, which would replace spec.postRenderers: this unit opts out of it (flux/ks.yaml).
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: DaemonSet
+              name: longhorn-manager
+            patch: |-
+              apiVersion: apps/v1
+              kind: DaemonSet
+              metadata:
+                name: longhorn-manager
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: pre-pull-share-manager-image
+                        resources:
+                          limits:
+                            memory: 32Mi
+                          requests:
+                            cpu: 10m
+                            memory: 8Mi
+          - target:
+              kind: Deployment
+              name: longhorn-driver-deployer
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: longhorn-driver-deployer
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: longhorn-driver-deployer
+                        resources:
+                          limits:
+                            memory: 128Mi
+                          requests:
+                            cpu: 10m
+                            memory: 32Mi
+                    initContainers:
+                      - name: wait-longhorn-manager
+                        resources:
+                          limits:
+                            memory: 32Mi
+                          requests:
+                            cpu: 10m
+                            memory: 8Mi
+          - target:
+              kind: Deployment
+              name: longhorn-ui
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: longhorn-ui
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: longhorn-ui
+                        resources:
+                          limits:
+                            memory: 64Mi
+                          requests:
+                            cpu: 10m
+                            memory: 16Mi
   timeout: 10m
   values:
     csi:
@@ -35,6 +107,24 @@ spec:
 
     global:
       timezone: Europe/Berlin
+
+    # Requests from live usage (dev/qa, 2026-12): manager 100-185Mi and up to 20m CPU, global manager 23-29Mi. The chart sets
+    # none. The manager's limit leaves room for rebuilds and backups on a node with many replicas.
+    longhornGlobalManager:
+      resources:
+        limits:
+          memory: 256Mi
+        requests:
+          cpu: 10m
+          memory: 64Mi
+
+    longhornManager:
+      resources:
+        limits:
+          memory: 1Gi
+        requests:
+          cpu: 25m
+          memory: 256Mi
 
     longhornUI:
       replicas: 1
