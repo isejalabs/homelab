@@ -24,6 +24,7 @@ One place that knows who may sign in to what. UCS stays the authoritative direct
   - the UCS domain controllers on LDAPS `7636` and the UCS CA, mounted from the Secret `keycloak-ucs-ca`;
   - External Secrets and 1Password for the bootstrap admin, the database dump credentials, the dump heartbeat URL (`qa`, `prod`) and the CA;
   - RustFS on `fiona` (the S3-compatible NAS) for the daily dump, bucket `<env>-keycloak-db`.
+- **Network policy**: [`networkpolicy.yaml`](base/networkpolicy.yaml) lists every connection of the server, `keycloak-db` and the dump and restore jobs (model: [ADR 0021](../../../../docs/decisions/0021-network-policy-model.md)). The operator's own `NetworkPolicy` is switched off in the `Keycloak` CR because it opened 8080 and 9000 to every pod. The allows only take effect once the namespace is default-deny; a new destination (another domain controller, a different bucket host, a new download in the dump job) then needs an entry here, or it times out.
 
 ## Access
 

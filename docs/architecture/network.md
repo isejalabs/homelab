@@ -159,7 +159,24 @@ The Cloudflare API token itself is a `SealedSecret` — see [`secrets.md`](secre
 
 ## Network policies
 
-Pods accept connections from every other pod unless a policy says otherwise; the repository has few policies, and the model for them is still open ([#1995](https://github.com/isejalabs/homelab/issues/1995)). The existing ones are the `NetworkPolicy` objects that the Longhorn chart and the Keycloak operator ship for their own pods, and two `CiliumNetworkPolicy` objects that each admit only a login proxy to an application without a login of its own: `longhorn-ui-only-from-oauth2-proxy` in [`longhorn-auth`](../../k8s/infra/longhorn-system/longhorn-auth/base/networkpolicy.yaml), for the Longhorn UI ([`longhorn-sso.md`](../identity/longhorn-sso.md)), and `zigbee2mqtt-only-from-oauth2-proxy` in [`zigbee2mqtt-auth`](../../k8s/apps/home-automation/zigbee2mqtt-auth/base/networkpolicy.yaml) for the Zigbee2MQTT frontend ([`zigbee2mqtt-sso.md`](../identity/zigbee2mqtt-sso.md)). Traffic from the Gateway to a backend needs no policy unless the backend has one that selects it.
+The model is [ADR 0021](../decisions/0021-network-policy-model.md): a namespace opts in to **default deny** for ingress and egress, and each unit allows its own traffic in `base/networkpolicy.yaml`. Namespaces that have not opted in accept connections from every pod, as before.
+
+| Namespace | Default deny | Allows |
+| --- | --- | --- |
+| `keycloak` | planned, after the allows are in every environment ([#1995](https://github.com/isejalabs/homelab/issues/1995)) | [`keycloak`](../../k8s/apps/identity/keycloak/base/networkpolicy.yaml) (server, `keycloak-db`, dump and restore jobs), [`keycloak-operator`](../../k8s/infra/keycloak/keycloak-operator/base/networkpolicy.yaml) |
+
+Single-purpose policies outside that model, each admitting only a login proxy to an application without a login of its own ([ADR 0016](../decisions/0016-identity-and-web-sso.md), point 8): `longhorn-ui-only-from-oauth2-proxy` in [`longhorn-auth`](../../k8s/infra/longhorn-system/longhorn-auth/base/networkpolicy.yaml) ([`longhorn-sso.md`](../identity/longhorn-sso.md)) and `zigbee2mqtt-only-from-oauth2-proxy` in [`zigbee2mqtt-auth`](../../k8s/apps/home-automation/zigbee2mqtt-auth/base/networkpolicy.yaml) ([`zigbee2mqtt-sso.md`](../identity/zigbee2mqtt-sso.md)). The Longhorn chart ships a `NetworkPolicy` for its manager.
+
+**Peers in policy terms.** Traffic from a Gateway, `internal` or `external`, arrives as the entity `ingress` (`fromEntities: [ingress]`); a policy cannot tell the two apart. In-cluster OIDC clients reach Keycloak by its public hostname, so through a Gateway as well. The Kubernetes API is `toEntities: [kube-apiserver]`. Destinations outside the cluster are allowed by name (`toFQDNs`), which the namespace's `default-deny` makes possible by sending DNS through Cilium's DNS proxy. kubelet probes, `kubectl exec`, `logs` and `port-forward` are host traffic and are not checked.
+
+**Opting a namespace in:**
+
+1. List every connection of every pod in the namespace, jobs and operator-created pods included: who connects to it, and where it connects to. Switch off a chart's or operator's policy that opens a port to every pod; policies only add up.
+2. Write the allows in each unit's `base/networkpolicy.yaml` with `enableDefaultDeny: false` for both directions, so that they change nothing yet. Merge them and let them reach every environment.
+3. Add the component [`network-default-deny`](../../k8s/components/apps/network-default-deny/README.md) to the namespace's `_ns/base` in a second pull request. In one go, Flux can apply the deny before the allows: in `dev` Keycloak lost its database for about 100 s that way.
+4. Test in `dev` with `track-branch`: from a pod in another namespace the protected ports must time out; every real path (Gateway, in-cluster clients, jobs, operators) must work, and the logs of the workloads and operators must stay clean. Then `qa`, then `prod`.
+
+**When something is blocked:** the connection times out (no reject is sent). Hubble is off; on the node of the pod, `kubectl -n kube-system exec <cilium pod> -c cilium-agent -- cilium-dbg monitor --type drop` shows the drops, and `cilium-dbg bpf policy get <endpoint id>` (ids from `cilium-dbg endpoint list`) what the pod may do. An `Allow Ingress ANY` line there means some policy does not switch on ingress default deny ([ADR 0021](../decisions/0021-network-policy-model.md#context)).
 
 ## DNS: AdGuard + Unbound
 

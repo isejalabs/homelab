@@ -15,6 +15,4 @@ Before that, every workload of the namespace needs its own policy in its unit (`
 
 ## Namespaces that use it
 
-| Namespace | Since |
-| --- | --- |
-| `keycloak` | [#1995](https://github.com/isejalabs/homelab/issues/1995) |
+None yet. `keycloak` is next: its allows come first, the opt-in follows once they are in every environment ([#1995](https://github.com/isejalabs/homelab/issues/1995)). The table in [`network.md`](../../../../docs/architecture/network.md#network-policies) lists the namespaces and their allows.

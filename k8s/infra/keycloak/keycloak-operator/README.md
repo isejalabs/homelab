@@ -18,7 +18,7 @@ Upstream publishes the operator as plain manifests, not as a Helm chart, and Flu
 ## Where it is used
 
 - **Used by**: [`apps/identity/keycloak`](../../../apps/identity/keycloak/README.md), the only `Keycloak` resource. The CRDs for `KeycloakRealmImport`, `KeycloakOIDCClient` and `KeycloakSAMLClient` are installed too but nothing uses them; realms are managed by the Terragrunt unit `keycloak-realm` ([`keycloak-realms.md`](../../../../docs/identity/keycloak-realms.md)).
-- **Depends on**: nothing at runtime beyond the API server. The `keycloak` unit depends on this one.
+- **Depends on**: nothing at runtime beyond the API server, which is also all its network policy ([`base/networkpolicy.yaml`](base/networkpolicy.yaml), [ADR 0021](../../../../docs/decisions/0021-network-policy-model.md)) allows. The `keycloak` unit depends on this one.
 
 ## Access
 
@@ -28,7 +28,7 @@ Not exposed. The operator has no UI; it talks to the API server only.
 
 - **Version**: the release number is in the upstream URL comments of [`base/kustomization.yaml`](base/kustomization.yaml) (`keycloak-k8s-resources/<version>/...`), next to the files under `base/vendor/`. The operator version also selects the Keycloak server version, since the `Keycloak` resource sets no image.
 - **Flow**: Renovate bumps the URLs; run `scripts/ci/vendor-manifests.sh update` on that PR branch to fetch the matching files (the `kustomize-build` check fails until they match). Details: [`update-handling.md`](../../../../docs/operations/update-handling.md#renovate).
-- **Per environment**: `dev`, `qa` and `rebuild` follow `base/`. `prod` carries its own copy of the vendored files under [`envs/prod/vendor/`](envs/prod/vendor/), declared in [`envs/prod/kustomization.yaml`](envs/prod/kustomization.yaml) because an overlay cannot patch vendored files; the startup probe patch is repeated there. A bump of `base/` leaves `prod` as it is, `prod` takes it in its own PR: [Staged rollout: Keycloak and CloudNativePG](../../../../docs/operations/update-handling.md#staged-rollout-keycloak-and-cloudnativepg).
+- **Per environment**: `dev`, `qa` and `rebuild` follow `base/`. `prod` carries its own copy of the vendored files under [`envs/prod/vendor/`](envs/prod/vendor/), declared in [`envs/prod/kustomization.yaml`](envs/prod/kustomization.yaml) because an overlay cannot patch vendored files; the startup probe patch and the network policy are repeated there. A bump of `base/` leaves `prod` as it is, `prod` takes it in its own PR: [Staged rollout: Keycloak and CloudNativePG](../../../../docs/operations/update-handling.md#staged-rollout-keycloak-and-cloudnativepg).
 - **After every bump**: re-check the startup probe patch in `base/kustomization.yaml` and `envs/prod/kustomization.yaml` (upstream's own probe kills the operator, which needs about 26 s to start).
 
 ## Operations
