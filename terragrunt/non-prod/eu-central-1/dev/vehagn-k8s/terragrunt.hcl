@@ -202,6 +202,7 @@ inputs = {
       ram_dedicated = include.envcommon.locals.work_ram-big
       startup       = local.work_startup
       vlan_id       = local.vlan_id
+      update        = true
       talos_config_patches = [
         "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/on-demand-worker-1.14.yaml",
       ]
