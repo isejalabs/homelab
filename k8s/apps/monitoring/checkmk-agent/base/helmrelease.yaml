@@ -19,37 +19,39 @@ spec:
     clusterCollector:
       resources:
         limits:
-          cpu: 100m
-          memory: 120Mi
+          # startup needs about 2.5 CPU-seconds (Python imports); at 100m that took 18-49 s, longer than the
+          # probe window (3 s delay + 3 x 10 s), so the pod was killed in a loop. 500m leaves headroom over the chart reference of 300m.
+          cpu: 500m
+          memory: 200Mi
         requests:
           cpu: 30m
-          memory: 70Mi
+          memory: 200Mi
     nodeCollector:
       cadvisor:
         resources:
           limits:
-            cpu: 100m
+            cpu: 500m
             memory: 50Mi
           requests:
             cpu: 15m
-            memory: 40Mi
+            memory: 50Mi
       containerMetricsCollector:
         resources:
           limits:
-            cpu: 100m
+            cpu: 500m
             memory: 50Mi
 
           requests:
             cpu: 15m
-            memory: 40Mi
+            memory: 50Mi
       machineSectionsCollector:
         resources:
           limits:
-            cpu: 100m
+            cpu: 500m
             memory: 40Mi
           requests:
             cpu: 30m
-            memory: 35Mi
+            memory: 40Mi
       # collect metrics also on control plane nodes
       tolerations:
         - effect: "NoSchedule"

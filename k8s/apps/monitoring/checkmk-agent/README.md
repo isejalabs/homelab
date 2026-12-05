@@ -50,6 +50,10 @@ The endpoint wants the bearer token (see the cheat sheet). Which of these Checkm
 | Folders, hosts, special agent rule, discovery in Checkmk | [Checkmk setup](#checkmk-setup-kept-from-the-earlier-readme) below |
 | Checkmk sites, thresholds, notifications | [`reference/`](../../../../docs/reference/README.md) |
 
+## Troubleshooting
+
+**Cluster collector crash-loops (exit 137, `connection refused` on the probe, node collectors fail to POST):** the collector needs about 2.5 CPU-seconds to start (Python imports). Under a CPU limit that is too low it starts slower than the probe window (3 s delay plus three failures at a 10 s period) and the kubelet kills it, which empties the Service and makes every node collector retry in a burst. Measured on `dev` with the same image: 18 s to a listening server at a 100m limit (198 of 455 CFS periods throttled) against 2.7 s without a limit. The CPU limits of all collectors are therefore 500m (the chart reference is 300m). Check with `cat /sys/fs/cgroup/cpu.stat` (`nr_throttled`, `throttled_usec`) in the container. The read-only file system error for the home directory in the collector log is harmless and also appears in healthy runs.
+
 ## Cheat sheet
 
 Replace `<env>` with the environment.

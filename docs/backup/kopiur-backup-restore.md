@@ -126,6 +126,17 @@ EOF
 ❯ kubectl get snapshot -n <namespace> -w   # watch it progress: Pending -> Running -> Succeeded
 ```
 
+### Clear stuck staging volumes
+
+Each run clones its data into a short-lived staging PVC (`<snapshot>-src`, class `longhorn-scratch-ext4` or `-xfs`). Before [#2529](https://github.com/isejalabs/homelab/issues/2529) those classes were `strict-local`, and a staging PVC provisioned with that setting can leave its mover pod stuck (attach error, or unschedulable because of the PV's node affinity). Changing the class does not reach a PVC that already exists, so such a run has to be cleared by hand. The recipe lists them and, with `--apply`, removes the stuck ones:
+
+```sh
+❯ just backup::kopiur::reset-staging -e <env> -A                    # list only; -n <namespace> instead of -A for one namespace
+❯ just backup::kopiur::reset-staging -e <env> -A --apply            # delete the Snapshot of every row marked stuck
+```
+
+The list has one row per strict-local staging PVC and an `ACTION` column: `running` (mover pod is working, left alone), `wait` (younger than `--min-age`, 600 s by default, may still start), `stuck` (cleared by `--apply`), `finished` (the `Snapshot` already `Succeeded`/`Failed`, never touched because deleting a `Snapshot` also removes its backup record) and `orphan` (no `Snapshot` of that name, delete the PVC by hand). `--apply` deletes the owning `Snapshot` of each `stuck` row, kopiur's finalizer then removes the staging PVC and the `VolumeSnapshot`, and the recipe waits for the PVC to disappear. Start a fresh run afterwards with `just backup::kopiur::create <app> -n <namespace>` or wait for the schedule; the new staging volume is `best-effort`. Once the classes were recreated, the list is empty on a healthy cluster. See [Troubleshooting storage](../troubleshooting/troubleshooting-storage.md#4-a-kopiur-backup-stays-running-its-mover-pod-in-containercreating) for the symptoms.
+
 ### Restore an app from its latest backup
 
 ```sh

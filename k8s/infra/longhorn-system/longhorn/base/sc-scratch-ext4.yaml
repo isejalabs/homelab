@@ -1,20 +1,29 @@
 # Fast, non-durable StorageClass for disposable scratch/staging data (e.g. the
 # temporary PVC kopiur/kopia stages a VolumeSnapshot into before backing it up).
-# Single replica, co-located with the consuming pod, no rebuild/consistency
-# safety nets: acceptable only because nothing here needs to survive a node
-# failure — the source of truth lives elsewhere.
+# Single replica, no rebuild/consistency safety nets: acceptable only because
+# nothing here needs to survive a node failure — the source of truth lives
+# elsewhere.
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: longhorn-scratch-ext4
+  annotations:
+    # StorageClass parameters are immutable: with this annotation Flux deletes and recreates the
+    # class when a parameter changes instead of failing the apply. Existing PVs keep the
+    # parameters they were provisioned with.
+    kustomize.toolkit.fluxcd.io/force: enabled
 provisioner: driver.longhorn.io
 allowVolumeExpansion: true
 reclaimPolicy: Delete # nothing worth retaining; avoids orphaned scratch volumes
-volumeBindingMode: WaitForFirstConsumer # required for dataLocality: strict-local
+volumeBindingMode: WaitForFirstConsumer # bind PVC after the mover pod is scheduled
 parameters:
-  # Places the sole replica on the same node as the consuming pod, avoiding
-  # any network hop for reads/writes.
-  dataLocality: strict-local
+  # Tries to keep the sole replica on the node running the consuming pod, but still lets
+  # the volume attach from another node. strict-local must not be used here: the staging
+  # PVC is cloned from a VolumeSnapshot, and Longhorn schedules a clone's replica without
+  # regard to the node the pod was already scheduled on, so with strict-local the attach
+  # is denied ("data locality strict-local requires the volume and replica to stay on the
+  # same node") and the mover pod stays in ContainerCreating until its Job deadline.
+  dataLocality: best-effort
 
   # Must match the source volume's actual on-disk filesystem: a CSI
   # VolumeSnapshot restore is a raw block-level copy, not a reformat, so

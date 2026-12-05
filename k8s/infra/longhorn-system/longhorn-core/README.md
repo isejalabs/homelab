@@ -35,13 +35,14 @@ The Longhorn UI is published through the `internal` Gateway under the subdomain 
 | `rebuild` | [https://rebuild-longhorn.rebuild.iseja.net](https://rebuild-longhorn.rebuild.iseja.net) |
 | `src` | [https://src-longhorn.src.iseja.net](https://src-longhorn.src.iseja.net) |
 
-The route is on the `internal` Gateway, so it is reachable from the LAN only. Hostname scheme: [`reference/environments.md`](../../../../docs/reference/environments.md#domain-and-naming).
+The route is on the `internal` Gateway, so it is reachable from the LAN only. In the environments that run [`longhorn-auth`](../longhorn-auth/README.md) it ends at a login proxy instead of at the UI ([`longhorn-sso.md`](../../../../docs/identity/longhorn-sso.md)); the others still serve the UI without a login. Hostname scheme: [`reference/environments.md`](../../../../docs/reference/environments.md#domain-and-naming).
 
 ## Updates
 
 - **Chart**: `spec.chart.spec.version` in [`base/helmrelease.yaml`](base/helmrelease.yaml). `prod` pins its own copy in [`envs/prod/helm-version.yaml`](envs/prod/helm-version.yaml), so a version PR for `prod` is separate and, being labeled `env:prod`, always waits for a manual merge: [Tracking a version separately per environment](../../../../docs/operations/update-handling.md#tracking-a-version-separately-per-environment).
 - Read Longhorn's upgrade notes before a minor bump (engine and volume versions); the pre-upgrade checker job is disabled here.
 - `prod`, `qa` and `rebuild` run two replicas of the CSI sidecars instead of one (`envs/<env>/csi-replicacount.yaml`).
+- `dev` and `qa` create a node's default disk only from the label `node.longhorn.io/create-default-disk` (`createDefaultDiskLabeledNodes`, `envs/<env>/default-disk-labeled-nodes.yaml`): the Talos patches in [`terragrunt/_envcommon/vehagn-k8s/talos-patches`](../../../../terragrunt/_envcommon/vehagn-k8s/talos-patches) label every worker, and the large workers on `pve6` (`qa-work-04`, the temporary bulk-import worker, [#2147](https://github.com/isejalabs/homelab/issues/2147), and `dev-work-04`, [#2146](https://github.com/isejalabs/homelab/issues/2146)) get a disk without replicas ([`node-lifecycle.md`](../../../../docs/operations/node-lifecycle.md#a-large-worker-on-a-host-that-is-normally-off-qa-work-04-on-pve6)).
 
 ## Operations
 

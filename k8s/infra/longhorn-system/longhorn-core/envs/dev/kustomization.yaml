@@ -9,4 +9,9 @@ resources:
 
 patches:
   - path: backup-target.yaml
+  - path: default-disk-labeled-nodes.yaml
   - path: minio-backup-secret.yaml
+  - path: http-route-oauth2-proxy.yaml
+    target:
+      kind: HTTPRoute
+      name: longhorn

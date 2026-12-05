@@ -5,14 +5,20 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: longhorn-scratch-xfs
+  annotations:
+    # StorageClass parameters are immutable: with this annotation Flux deletes and recreates the
+    # class when a parameter changes instead of failing the apply. Existing PVs keep the
+    # parameters they were provisioned with.
+    kustomize.toolkit.fluxcd.io/force: enabled
 provisioner: driver.longhorn.io
 allowVolumeExpansion: true
 reclaimPolicy: Delete # nothing worth retaining; avoids orphaned scratch volumes
-volumeBindingMode: WaitForFirstConsumer # required for dataLocality: strict-local
+volumeBindingMode: WaitForFirstConsumer # bind PVC after the mover pod is scheduled
 parameters:
-  # Places the sole replica on the same node as the consuming pod, avoiding
-  # any network hop for reads/writes.
-  dataLocality: strict-local
+  # Tries to keep the sole replica on the node running the consuming pod, but still lets
+  # the volume attach from another node; see longhorn-scratch-ext4 for why strict-local
+  # must not be used for the staging PVC.
+  dataLocality: best-effort
 
   # Must match the source volume's actual on-disk filesystem: a CSI
   # VolumeSnapshot restore is a raw block-level copy, not a reformat, so

@@ -12,9 +12,13 @@ spec:
         kind: HelmRepository
         name: *name
         namespace: external-dns
-      version: 1.23.0
+      version: 1.24.0
   interval: 1h
   values:
+    deploymentAnnotations:
+      # restart when the TSIG Secret changes (k8s/infra/reloader)
+      secret.reloader.stakater.com/auto: "true"
+
     domainFilters:
       - example.com # replaced per-env by replace-domain, same value spliced into --rfc2136-zone below
       - 8.168.192.in-addr.arpa # PTR zone, replaced per-env -- see k8s/components/transformers/reverse-zone-env

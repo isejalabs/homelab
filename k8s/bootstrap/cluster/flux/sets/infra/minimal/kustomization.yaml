@@ -4,9 +4,13 @@ kind: Kustomization
 
 namespace: flux-system
 
+components:
+  - ../../../../../../components/transformers/set-priority-class
+
 resources:
   - ../../../../../../infra/cert-manager/cert-manager/flux
   - ../../../../../../infra/common/ns/flux
+  - ../../../../../../infra/common/priority-classes/flux
   - ../../../../../../infra/csi-proxmox/proxmox-csi/flux
   - ../../../../../../infra/external-dns/external-dns/flux
   - ../../../../../../infra/external-secrets/external-secrets/flux
@@ -18,4 +22,5 @@ resources:
   - ../../../../../../infra/kube-system/cilium/flux
   - ../../../../../../infra/kube-system/kubelet-serving-cert-approver/flux
   - ../../../../../../infra/kube-system/snapshot-controller/flux
+  - ../../../../../../infra/reloader/reloader/flux
   - ../../../../../../infra/sealed-secrets/sealed-secrets/flux

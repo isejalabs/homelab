@@ -5,27 +5,41 @@ set quiet
 set script-interpreter := ['bash', '-euo', 'pipefail']
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
+[arg('all_namespaces', long='all-namespaces', short='A', value='true')]
+[arg('environment', long='environment', short='e')]
+[arg('namespace', long='namespace', short='n')]
 [doc('List kopiur snapshots, for one app or every app in scope (-n <ns>|-A required; app optional; -e/--environment optional, defaults to the current kubecontext)')]
-[arg('environment', short='e', long='environment')]
-[arg('namespace', short='n', long='namespace')]
-[arg('all_namespaces', short='A', long='all-namespaces', value='true')]
 list app="" environment="" namespace="" all_namespaces="false":
     "{{ justfile_directory() }}/scripts/ops/kopiur/list.sh" {{ app }} \
         {{ if environment != "" { "-e" } else { "" } }} {{ environment }} \
         {{ if namespace != "" { "-n" } else { "" } }} {{ namespace }} \
         {{ if all_namespaces == "true" { "-A" } else { "" } }}
 
-[doc('Trigger a manual kopiur backup: one named app, or every app in scope with --all (-n <ns>|-A required; -e/--environment optional, defaults to the current kubecontext)')]
-[arg('environment', short='e', long='environment')]
-[arg('namespace', short='n', long='namespace')]
-[arg('all_namespaces', short='A', long='all-namespaces', value='true')]
 [arg('all', long='all', value='true')]
+[arg('all_namespaces', long='all-namespaces', short='A', value='true')]
+[arg('environment', long='environment', short='e')]
+[arg('namespace', long='namespace', short='n')]
+[doc('Trigger a manual kopiur backup: one named app, or every app in scope with --all (-n <ns>|-A required; -e/--environment optional, defaults to the current kubecontext)')]
 create app="" environment="" namespace="" all_namespaces="false" all="false":
     "{{ justfile_directory() }}/scripts/ops/kopiur/create.sh" {{ app }} \
         {{ if environment != "" { "-e" } else { "" } }} {{ environment }} \
         {{ if namespace != "" { "-n" } else { "" } }} {{ namespace }} \
         {{ if all_namespaces == "true" { "-A" } else { "" } }} \
         {{ if all == "true" { "--all" } else { "" } }}
+
+[arg('all_namespaces', long='all-namespaces', short='A', value='true')]
+[arg('apply', long='apply', value='true')]
+[arg('environment', long='environment', short='e')]
+[arg('min_age', long='min-age')]
+[arg('namespace', long='namespace', short='n')]
+[doc('List kopiur staging PVCs still on strict-local (stuck backups from before #2529) and, with --apply, delete the Snapshot of the stuck ones so kopiur removes the PVC (-n <ns>|-A required; -e/--environment optional; --min-age <seconds>, default 600; without --apply it only lists)')]
+reset-staging environment="" namespace="" all_namespaces="false" apply="false" min_age="":
+    "{{ justfile_directory() }}/scripts/ops/kopiur/reset-staging.sh" \
+        {{ if environment != "" { "-e" } else { "" } }} {{ environment }} \
+        {{ if namespace != "" { "-n" } else { "" } }} {{ namespace }} \
+        {{ if all_namespaces == "true" { "-A" } else { "" } }} \
+        {{ if apply == "true" { "--apply" } else { "" } }} \
+        {{ if min_age != "" { "--min-age" } else { "" } }} {{ min_age }}
 
 [doc('Restore an app from its latest kopiur snapshot (-e/--environment -n <ns> required; deletes and repopulates its PVC)')]
 restore app *flags:

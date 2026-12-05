@@ -15,7 +15,7 @@ spec:
         spec:
           containers:
             - name: upload
-              image: public.ecr.aws/aws-cli/aws-cli:2.39.3@sha256:d557b3524475d70dd3104cf44d96568ee3188897b73a6ece2b37aa50e1af362f
+              image: public.ecr.aws/aws-cli/aws-cli:2.43.2@sha256:a78e90514d530c381797ce712a684c3213a0ef12b984837891041aa35766fd49
               command:
                 - /bin/sh
                 - -ec
@@ -105,7 +105,7 @@ spec:
             - name: dump
               # overwritten with the Cluster's spec.imageName by the replacement in kustomization.yaml; this copy only
               # satisfies the schema and keeps Renovate's bump of cluster.yaml and of this line in one PR
-              image: ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie@sha256:348997438269fddc0e2825e00594367ad61751adb08a7698a0a14f793b0dc2ce
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:13f5dc1b42c5d96233724be976740df031136ca013f98a56a2877a62b362b453
               command:
                 - /bin/sh
                 - -ec
@@ -150,7 +150,7 @@ spec:
                   mountPath: /dump
             - name: fetch-age
               # the aws-cli image is already pulled for the upload step and has curl and python3, but no tar and no age
-              image: public.ecr.aws/aws-cli/aws-cli:2.39.3@sha256:d557b3524475d70dd3104cf44d96568ee3188897b73a6ece2b37aa50e1af362f
+              image: public.ecr.aws/aws-cli/aws-cli:2.43.2@sha256:a78e90514d530c381797ce712a684c3213a0ef12b984837891041aa35766fd49
               command:
                 - /bin/sh
                 - -ec

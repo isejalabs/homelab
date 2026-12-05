@@ -6,4 +6,7 @@ components:
 
 resources:
   - ../../sets
-  - ../../sets/soaking
+  - ../../sets/standing
+  - ../../sets/qa-soaking
+  - ../../../../../infra/longhorn-system/longhorn-auth/flux
+
