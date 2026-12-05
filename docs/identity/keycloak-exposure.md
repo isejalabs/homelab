@@ -14,7 +14,7 @@ How Keycloak can be reached, which request headers it trusts, and why there is n
 | --- | --- |
 | `/admin` and `/realms/master` answer on the same hostname as the user-facing realms | Accepted, see [below](#admin-console-on-the-issuer-hostname) |
 | Keycloak believes any `X-Forwarded-*` header that reaches it | Fixed at the route: the Gateway drops the client's `X-Forwarded-Host`, `-Port` and `-Prefix`, see [below](#trusted-proxy-headers) |
-| No network policy around Keycloak and `keycloak-db` | Not restricted for Keycloak alone; decided together with the rest of the cluster in [#1995](https://github.com/isejalabs/homelab/issues/1995) |
+| No network policy around Keycloak and `keycloak-db` | The namespace `keycloak` is the first to get default deny ([ADR 0022](../decisions/0022-network-policy-model.md)); the allows are in place, the opt-in follows, see [below](#network-policies) |
 
 ## Admin console on the issuer hostname
 
@@ -56,7 +56,7 @@ done
 
 ## Network policies
 
-The repository has no `NetworkPolicy` or `CiliumNetworkPolicy` object, so Keycloak and `keycloak-db` accept connections from every pod. A policy for Keycloak alone is not added: the first policies of the repository set the pattern for all later ones (default deny or allow-list, how the Gateway's Envoy is selected, how Flux, probes and Longhorn keep working), which is a cluster-wide decision, tracked in [#1995](https://github.com/isejalabs/homelab/issues/1995).
+The model is [ADR 0022](../decisions/0022-network-policy-model.md), decided in [#1995](https://github.com/isejalabs/homelab/issues/1995): the namespace `keycloak` becomes default-deny, and [`networkpolicy.yaml`](../../k8s/apps/identity/keycloak/base/networkpolicy.yaml) of the unit allows what is left. Keycloak takes connections only from the Gateway (8080) and from other Keycloak pods (JGroups); `keycloak-db` only from Keycloak, the dump and restore jobs, its own instances and the CloudNativePG operator. Outgoing, Keycloak reaches the database and the UCS domain controllers (LDAPS), the dump job the database, RustFS, GitHub (the `age` download) and healthchecks.io. The operator's own `NetworkPolicy`, which opened 8080 and 9000 to every pod, is switched off. The allows are merged first and change nothing on their own; the namespace opts in in a second step ([`network.md`](../architecture/network.md#network-policies)). Until then Keycloak and `keycloak-db` still accept connections from every pod.
 
 The Keycloak part of that decision, as input: ingress to Keycloak from the Gateway only; ingress to `keycloak-db` from Keycloak and the dump and restore jobs only; egress from Keycloak to the UCS domain controllers (LDAPS) and from the dump job to RustFS.
 

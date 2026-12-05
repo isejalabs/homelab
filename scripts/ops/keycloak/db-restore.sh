@@ -169,7 +169,8 @@ build_job() {
             metadata: {name: $name, namespace: .metadata.namespace,
                        labels: {"app.kubernetes.io/name": "keycloak-db-restore"}},
             spec: {backoffLimit: 0, activeDeadlineSeconds: 900, ttlSecondsAfterFinished: 86400,
-                   template: {spec: (
+                   # the pod label is what the network policy keycloak-db-dump selects (ADR 0022)
+                   template: {metadata: {labels: {"app.kubernetes.io/name": "keycloak-db-restore"}}, spec: (
                      if $mode == "list" then
                        $pod | del(.initContainers) | .containers = [$aws + {name: "list", command: ["/bin/sh", "-ec",
                          "aws s3api list-objects-v2 --bucket \"${BUCKET}\" --query \"sort_by(Contents,&LastModified)[].[Key,LastModified,Size]\" --output text"]}]

@@ -19,6 +19,7 @@ These components can then be included in the `kustomization.yaml` files of indiv
 │   ├── 📁 flux-operator-sso        # Keycloak login of the Flux Operator Web UI and its RBAC
 │   ├── 📁 immich-sso               # Keycloak login of Immich (OIDC settings and client secret)
 │   ├── 📁 kopiur                   # kopiur backup credential wiring (per-namespace secret)
+│   ├── 📁 network-default-deny     # opt-in of a namespace for default-deny network policy
 │   ├── 📁 oauth2-proxy             # OAuth2 Proxy login in front of a web UI without one
 │   ├── 📁 priority-high            # opt-in of an app for the homelab-high scheduling priority
 │   └── 📁 storage                  # PVC provisioning for apps, with or without backup
@@ -40,7 +41,7 @@ These components can then be included in the `kustomization.yaml` files of indiv
     └── 📁 suspend-kopiur-schedule  # force-suspend kopiur SnapshotSchedules in environments without active backup
 ```
 
-Every subfolder of `apps/` and `transformers/` has its own README: [`apps/flux-operator-sso`](apps/flux-operator-sso/README.md), [`apps/immich-sso`](apps/immich-sso/README.md), [`apps/kopiur`](apps/kopiur/README.md), [`apps/oauth2-proxy`](apps/oauth2-proxy/README.md), [`apps/priority-high`](apps/priority-high/README.md), [`apps/storage`](apps/storage/README.md) and the transformers below.
+Every subfolder of `apps/` and `transformers/` has its own README: [`apps/flux-operator-sso`](apps/flux-operator-sso/README.md), [`apps/immich-sso`](apps/immich-sso/README.md), [`apps/kopiur`](apps/kopiur/README.md), [`apps/network-default-deny`](apps/network-default-deny/README.md), [`apps/oauth2-proxy`](apps/oauth2-proxy/README.md), [`apps/priority-high`](apps/priority-high/README.md), [`apps/storage`](apps/storage/README.md) and the transformers below.
 
 | Transformer | What it rewrites | Included in |
 | --- | --- | --- |
