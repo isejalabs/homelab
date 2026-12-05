@@ -18,7 +18,7 @@ Upstream publishes the operator as plain manifests, not as a Helm chart, and Flu
 ## Where it is used
 
 - **Used by**: [`apps/identity/keycloak`](../../../apps/identity/keycloak/README.md), the only `Keycloak` resource. The CRDs for `KeycloakRealmImport`, `KeycloakOIDCClient` and `KeycloakSAMLClient` are installed too but nothing uses them; realms are managed by the Terragrunt unit `keycloak-realm` ([`keycloak-realms.md`](../../../../docs/identity/keycloak-realms.md)).
-- **Depends on**: nothing at runtime beyond the API server, which is also all its network policy ([`base/networkpolicy.yaml`](base/networkpolicy.yaml), [ADR 0021](../../../../docs/decisions/0021-network-policy-model.md)) allows. The `keycloak` unit depends on this one.
+- **Depends on**: nothing at runtime beyond the API server, which is also all its network policy ([`base/networkpolicy.yaml`](base/networkpolicy.yaml), [ADR 0022](../../../../docs/decisions/0022-network-policy-model.md)) allows. The `keycloak` unit depends on this one.
 
 ## Access
 

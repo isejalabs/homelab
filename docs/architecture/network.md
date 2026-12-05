@@ -159,7 +159,7 @@ The Cloudflare API token itself is a `SealedSecret` — see [`secrets.md`](secre
 
 ## Network policies
 
-The model is [ADR 0021](../decisions/0021-network-policy-model.md): a namespace opts in to **default deny** for ingress and egress, and each unit allows its own traffic in `base/networkpolicy.yaml`. Namespaces that have not opted in accept connections from every pod, as before.
+The model is [ADR 0022](../decisions/0022-network-policy-model.md): a namespace opts in to **default deny** for ingress and egress, and each unit allows its own traffic in `base/networkpolicy.yaml`. Namespaces that have not opted in accept connections from every pod, as before.
 
 | Namespace | Default deny | Allows |
 | --- | --- | --- |
@@ -176,7 +176,7 @@ Single-purpose policies outside that model, each admitting only a login proxy to
 3. Add the component [`network-default-deny`](../../k8s/components/apps/network-default-deny/README.md) where the namespace is created (`_ns/base` for infra, the unit with the `ns.yaml` for apps) in a second pull request. The infra registration unit `ns` does not prune: taking the component out again needs a manual `kubectl delete` of `default-deny` per environment. In one go, Flux can apply the deny before the allows: in `dev` Keycloak lost its database for about 100 s that way.
 4. Test in `dev` with `track-branch`: from a pod in another namespace the protected ports must time out; every real path (Gateway, in-cluster clients, jobs, operators) must work, and the logs of the workloads and operators must stay clean. Then `qa`, then `prod`.
 
-**When something is blocked:** the connection times out (no reject is sent). Hubble is off; on the node of the pod, `kubectl -n kube-system exec <cilium pod> -c cilium-agent -- cilium-dbg monitor --type drop` shows the drops, and `cilium-dbg bpf policy get <endpoint id>` (ids from `cilium-dbg endpoint list`) what the pod may do. An `Allow Ingress ANY` line there means some policy does not switch on ingress default deny ([ADR 0021](../decisions/0021-network-policy-model.md#context)).
+**When something is blocked:** the connection times out (no reject is sent). Hubble is off; on the node of the pod, `kubectl -n kube-system exec <cilium pod> -c cilium-agent -- cilium-dbg monitor --type drop` shows the drops, and `cilium-dbg bpf policy get <endpoint id>` (ids from `cilium-dbg endpoint list`) what the pod may do. An `Allow Ingress ANY` line there means some policy does not switch on ingress default deny ([ADR 0022](../decisions/0022-network-policy-model.md#context)).
 
 ## DNS: AdGuard + Unbound
 

@@ -1,6 +1,6 @@
 # network-default-deny
 
-Opt-in of one namespace for default-deny network policy, the model of [ADR 0021](../../../../docs/decisions/0021-network-policy-model.md). The component adds the `CiliumNetworkPolicy` `default-deny` to the namespace: every pod of it drops any connection, incoming or outgoing, that no policy allows. The only thing it allows itself is DNS to CoreDNS, through Cilium's DNS proxy, so that the workloads' policies can allow outgoing connections by host name (`toFQDNs`).
+Opt-in of one namespace for default-deny network policy, the model of [ADR 0022](../../../../docs/decisions/0022-network-policy-model.md). The component adds the `CiliumNetworkPolicy` `default-deny` to the namespace: every pod of it drops any connection, incoming or outgoing, that no policy allows. The only thing it allows itself is DNS to CoreDNS, through Cilium's DNS proxy, so that the workloads' policies can allow outgoing connections by host name (`toFQDNs`).
 
 ## Usage
 

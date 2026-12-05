@@ -59,4 +59,4 @@ status: current | planning | superseded
 | [0018](0018-media-source-of-truth.md) | Media source of truth: Lightroom Classic and Immich | planning |
 | [0019](0019-public-disclosure-policy.md) | Public disclosure of homelab details: what is public, generalized or never published | planning |
 | [0020](0020-opnsense-administrator-login.md) | OPNsense administrator login through OIDC | current |
-| [0021](0021-network-policy-model.md) | Network policy model: default deny per namespace, opted in one namespace at a time | current |
+| [0022](0022-network-policy-model.md) | Network policy model: default deny per namespace, opted in one namespace at a time | current |

@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
-# Opt-in of a namespace for default-deny network policy (ADR 0021): included by the namespace's `_ns/base`, so every
+# Opt-in of a namespace for default-deny network policy (ADR 0022): included by the namespace's `_ns/base`, so every
 # pod of the namespace drops traffic that no policy allows, in both directions. The per-workload allows live in the
 # units, next to the workloads (`base/networkpolicy.yaml`).
 resources:

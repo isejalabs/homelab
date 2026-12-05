@@ -29,7 +29,7 @@ spec:
     enabled: false
   instances: 1
   # The operator's own NetworkPolicy opens 8080 and 9000 to every pod, and policies only add up: it would undo the
-  # namespace's default deny. The CiliumNetworkPolicy keycloak (networkpolicy.yaml) replaces it (ADR 0021).
+  # namespace's default deny. The CiliumNetworkPolicy keycloak (networkpolicy.yaml) replaces it (ADR 0022).
   networkPolicy:
     enabled: false
   proxy:

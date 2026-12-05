@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
-# The allows of the Keycloak server in the default-deny namespace `keycloak` (ADR 0021). On their own these policies
+# The allows of the Keycloak server in the default-deny namespace `keycloak` (ADR 0022). On their own these policies
 # change nothing (`enableDefaultDeny: false`); the namespace's `default-deny` policy makes them the whole list.
 # Browsers and every OIDC client, also the ones inside the cluster, reach Keycloak through a Gateway, which arrives as
 # the Cilium entity `ingress`; no pod connects to it directly.

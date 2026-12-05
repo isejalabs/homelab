@@ -1,5 +1,5 @@
 ---
-id: ADR 0021
+id: ADR 0022
 status: current
 accepted: 2026-12-05
 ---
