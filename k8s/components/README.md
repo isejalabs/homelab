@@ -51,6 +51,6 @@ Every subfolder of `apps/` and `transformers/` has its own README: [`apps/flux-o
 | [`replace-domain`](transformers/replace-domain/README.md) | swaps the placeholder domain `example.com` for the environment's domain | all 8 (via `envs/base`) |
 | [`replace-path`](transformers/replace-path/README.md) | points every Flux `Kustomization` at `envs/<env>` instead of `base` | all 8 (via `envs/base`) |
 | [`reverse-zone-env`](transformers/reverse-zone-env/README.md) | each environment's own PTR-zone name into PowerDNS and external-dns | all 8, per environment |
-| [`set-flux-defaults`](transformers/set-flux-defaults/README.md) | the reconciliation interval of every Flux `Kustomization`/`HelmRelease` and the retry interval of every `Kustomization` | all 8 (via `envs/base`) |
+| [`set-flux-defaults`](transformers/set-flux-defaults/README.md) | the reconciliation interval of every Flux `Kustomization`/`HelmRelease`, the retry interval of every `Kustomization` and the drift-detection mode of every `HelmRelease` | all 8 (via `envs/base`) |
 | [`set-priority-class`](transformers/set-priority-class/README.md) | `priorityClassName: homelab-high` on the pods of every infra unit (a `spec.patches` entry on each Flux `Kustomization`) | the Flux sets `infra/minimal`, `infra/optional` and `standing`, not an environment |
 | [`suspend-kopiur-schedule`](transformers/suspend-kopiur-schedule/README.md) | force-suspends every kopiur `SnapshotSchedule` | `dbg`, `head`, `poc`, `src`, per environment |
