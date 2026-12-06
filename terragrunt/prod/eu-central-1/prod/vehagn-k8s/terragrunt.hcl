@@ -151,6 +151,7 @@ inputs = {
       disk_size     = local.work_disk_size
       ram_dedicated = local.work_ram
       startup       = local.work_startup
+      update        = true
       # ConBee II: attached manually (`qm set 7008184 --usb0 host=1cf1:0030` on pve1) because the API token cannot set raw host USB
       # devices (isejalabs/terraform-proxmox-talos#292). Kept here so Terraform sees no difference and does not try to
       # remove it, which fails the same way; keep this and the VM's actual USB entry in sync until #292 is resolved.
