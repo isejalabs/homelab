@@ -98,7 +98,7 @@ Consequently only `sec.app.zigbee2mqtt.admin` exists; no `operator` or `readonly
 | Secret `oauth2-proxy` (client ID, client secret, cookie secret) | 1Password items `keycloak-oidc-zigbee2mqtt-admin#prod` (written by Terragrunt) and `oauth2-proxy-zigbee2mqtt#prod` (field `cookie-secret`), External Secrets |
 | UCS group `sec.app.zigbee2mqtt.admin` with `bob-adm` | UCS, maintained by hand; a change needs the owner's go ([`ucs-groups.md`](ucs-groups.md)) |
 
-The policy selects the Zigbee2MQTT pod by its two labels and admits the proxy on port 8080 only. The pod makes only outgoing connections (MQTT broker, serial device), which an ingress rule does not touch. The Service is `zigbee2mqtt` on 8080 and the pod labels `app.kubernetes.io/name` and `app.kubernetes.io/instance` are `zigbee2mqtt` (rendered from the `app-template` chart 5.3.0 of the HelmRelease).
+The namespace's default-deny model ([ADR 0022](../decisions/0022-network-policy-model.md), [`network.md`](../architecture/network.md#network-policies)) adds the proxy's allows (policy `oauth2-proxy` in the same file: Gateways in on 4180, Keycloak and Zigbee2MQTT out on 8080) and Zigbee2MQTT's egress allows (`zigbee2mqtt/base/networkpolicy.yaml`); this policy stays as it is. The policy selects the Zigbee2MQTT pod by its two labels and admits the proxy on port 8080 only. The pod makes only outgoing connections (MQTT broker, serial device), which an ingress rule does not touch. The Service is `zigbee2mqtt` on 8080 and the pod labels `app.kubernetes.io/name` and `app.kubernetes.io/instance` are `zigbee2mqtt` (rendered from the `app-template` chart 5.3.0 of the HelmRelease).
 
 ## Break-glass
 
