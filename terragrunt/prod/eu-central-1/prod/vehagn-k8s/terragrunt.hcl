@@ -170,6 +170,7 @@ inputs = {
       disk_size     = local.work_disk_size
       ram_dedicated = local.work_ram
       startup       = local.work_startup
+      update        = true
       vlan_id       = local.vlan_id
     }
     "${local.env}-work-03.${local.domain}" = {
