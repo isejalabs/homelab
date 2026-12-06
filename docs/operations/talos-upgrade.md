@@ -72,7 +72,7 @@ Check the window for every environment in the rollout, not only for `prod`: the 
    | 2 | `qa` | closest to `prod`, `main`-only apply; a clean `qa` is the gate for `prod` |
    | 3 | `prod` | last, after a soak of `qa`, with a fresh kopiur backup |
 
-   `dbg` is left out of the rollout (it is for ad-hoc debugging); it, `rebuild`, `src` and `poc` follow whenever convenient, and for an environment that is shut down or destroyed the rules in [`k8s-minor-upgrade.md`](k8s-minor-upgrade.md#environments-that-may-not-be-running-on-demand) apply. `head` tracks the newest Talos by itself and is the early warning, not the proof.
+   `dbg`, `rebuild`, `src` and `poc` follow whenever convenient, and for an environment that is shut down or destroyed the rules in [`k8s-minor-upgrade.md`](k8s-minor-upgrade.md#environments-that-may-not-be-running-on-demand) apply. `head` tracks the newest Talos by itself and is the early warning, not the proof.
 
 ## 3. Upgrade one environment
 
