@@ -13,6 +13,7 @@ resources:
   - helmrelease.yaml
   - http-route.yaml
   - limitrange.yaml
+  - networkpolicy.yaml
   - ocirepository.yaml
   - priorityclass.yaml
   - pv.yaml
