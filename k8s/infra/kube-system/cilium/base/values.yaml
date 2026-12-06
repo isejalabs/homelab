@@ -42,7 +42,8 @@ envoy:
 gatewayAPI:
   enabled: true
 
-# Flows stay in each agent (no Relay, no UI); only dropped ones are also written to a file in the agent pod
+# Flows stay in each agent (no Relay, no UI); only dropped ones are also written to /var/run/cilium/hubble on the node
+# (kept across agent restarts, lost on a node reboot)
 hubble:
   enabled: true
   export:
