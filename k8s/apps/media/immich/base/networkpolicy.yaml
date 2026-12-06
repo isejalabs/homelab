@@ -33,12 +33,17 @@ spec:
         - ports:
             - port: "3003"
               protocol: TCP
-    # the OIDC login (components/apps/immich-sso): the server calls Keycloak by its public hostname, which is a Gateway
-    - toEntities:
-        - ingress
+    # The OIDC login (components/apps/immich-sso): the server calls Keycloak by its public host name, which is a Gateway.
+    # The Gateway's Envoy checks this pod's egress policy against the backend of the route, so the allow must name the
+    # Keycloak pods and their container port, not the Gateway (found in dev: "Access denied" from Envoy, no drop).
+    - toEndpoints:
+        - matchLabels:
+            app: keycloak
+            app.kubernetes.io/instance: keycloak
+            k8s:io.kubernetes.pod.namespace: keycloak
       toPorts:
         - ports:
-            - port: "443"
+            - port: "8080"
               protocol: TCP
     # the daily check for a new release (Immich setting `newVersionCheck`, on by default)
     - toFQDNs:
