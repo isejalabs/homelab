@@ -39,11 +39,11 @@ spec:
         resources:
           limits:
             cpu: 500m
-            memory: 50Mi
-
+            # measured about 37Mi in use on qa, and 9 OOMKilled restarts at the former 50Mi; roughly 2.5x that leaves headroom
+            memory: 100Mi
           requests:
             cpu: 15m
-            memory: 50Mi
+            memory: 100Mi
       machineSectionsCollector:
         resources:
           limits:
