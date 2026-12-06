@@ -9,7 +9,7 @@ data:
   DOMAIN_BASE: qa.iseja
   DOMAIN_TLD: net
   FLUX_DRIFT_DETECTION_MODE: warn
-  FLUX_RECONCILIATION_INTERVAL: 1h
+  FLUX_RECONCILIATION_INTERVAL: 10m
   # PTR zone for this env's own 10.8.2.0/24 LB-IP range -- the third
   # octet (2) must match k8s/infra/kube-system/cilium/envs/qa/ip-pool-bgp.yaml's
   # own block start/stop, kept in sync by hand (there's no single source
