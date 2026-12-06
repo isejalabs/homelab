@@ -42,8 +42,20 @@ envoy:
 gatewayAPI:
   enabled: true
 
+# Flows stay in each agent (no Relay, no UI); only dropped ones are also written to a file in the agent pod
 hubble:
-  enabled: false
+  enabled: true
+  export:
+    static:
+      allowList:
+        - '{"verdict":["DROPPED","ERROR"]}'
+      enabled: true
+      fileMaxBackups: 3
+      fileMaxSizeMb: 10
+  relay:
+    enabled: false
+  ui:
+    enabled: false
 
 # The agent's short-lived init containers (config, mount-cgroup, apply-sysctl-overwrites, mount-bpf-fs,
 # clean-cilium-state); install-cni-binaries keeps the chart's own cni.resources. The chart sets none. The limit is generous:
