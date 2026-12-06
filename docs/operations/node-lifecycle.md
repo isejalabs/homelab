@@ -4,7 +4,7 @@ status: current
 
 # Node lifecycle: Talos/Kubernetes upgrades and node replacement
 
-**On this page:** [Upgrade Talos](#1-talos-os-upgrade) · [Staging a multi-step upgrade on one branch](#staging-a-multi-step-upgrade-on-one-branch) · [Upgrade Kubernetes](#2-kubernetes-version-upgrade) · [Replace a node](#3-node-replacement) · [Scale node count](#4-ramping-control-planeworker-node-count-up-or-down) · [Move a node to another Proxmox host](#5-moving-a-node-to-another-proxmox-host) · [Proxmox host reset or hang](#6-proxmox-host-unplanned-reset-or-hang) · [Verify](#verify-the-change-actually-took)
+**On this page:** [Upgrade Talos](#1-talos-os-upgrade) · [Staging a multi-step upgrade on one branch](#staging-a-multi-step-upgrade-on-one-branch) · [Upgrade Kubernetes](#2-kubernetes-version-upgrade) · [Replace a node](#3-node-replacement) · [Scale node count](#4-ramping-control-planeworker-node-count-up-or-down) · [Move a node to another Proxmox host](#5-moving-a-node-to-another-proxmox-host) · [Proxmox host reset or hang](#6-proxmox-host-unplanned-reset-or-hang) · [Change the CPU type](#changing-a-vm-setting-that-reboots-the-node-cpu-type) · [Verify](#verify-the-change-actually-took)
 
 How to move one environment from one pinned Talos/Kubernetes version to another, replace a single node, scale a node count up or down, or relocate a node to a different Proxmox host — all in an otherwise-healthy cluster. It also covers what to do after a Proxmox host reset or hung on its own. Not a full cluster rebuild — see [`disaster-recovery.md`](../backup/disaster-recovery.md) for that, and [`architecture/environments.md`](../architecture/environments.md) for what each environment is and why `prod` gets stricter rules (`main`-checkout-only applies, no `track-branch` override) than the others.
 
@@ -288,6 +288,25 @@ Observed 2026-10-11/13 when the `*-work-03` nodes of `dev`, `qa` and `prod` were
    (the same can be done in the Longhorn UI). Check that `Ready` and `Schedulable` are `True` for the disk.
 6. Longhorn rebuilds the missing replicas onto the new disk. Wait until every volume is `healthy` again (`status.rebuildStatus` of the engine shows the progress) **before moving the next node**.
 7. Housekeeping that showed up: a corrupted cache volume of kopiur (`kopiur-cache-<app>`, filesystem errors at mount) keeps its backup pod in `ContainerCreating`; the cache is disposable. Delete the stuck kopiur `Snapshot` (job, pod and the temporary `<app>-<timestamp>-src` volume go with it), the cache PVC, its retained PV and the Longhorn volume; kopiur recreates the cache and runs the next backup.
+
+## Changing a VM setting that reboots the node (CPU type)
+
+A change of the CPU type (`cpu_type` in a node's entry), unlike a Talos upgrade, updates the VM in place: Terraform changes the setting and the `bpg/proxmox` provider reboots the VM itself. No Kubernetes drain happens first, and **a plain `terragrunt apply` does this to every changed node at the same time**.
+
+Do not do that where the cluster matters. On `dev` (2026-12-06, all five nodes at once, [#2580](https://github.com/isejalabs/homelab/issues/2580)) the Longhorn volumes went `faulted` and were unusable for about 8 minutes, longer than the reboots, because the Longhorn manager of the last node could not start for 6 minutes (Cilium refused its pod with `429 putEndpointIdTooManyRequests`). Longhorn salvaged the replicas itself and all volumes were `healthy` 20 minutes after the apply started; the Postgres databases ran crash recovery.
+
+Roll it out one node at a time instead:
+
+1. For a worker, drain it (see [step 2 of the Talos upgrade](#1-talos-os-upgrade), including the notes on Longhorn's PodDisruptionBudgets).
+2. Apply only that node's VM. Target the VM resource alone: `talos_machine_configuration_apply` depends on all VMs, so targeting it pulls every node into the plan. Read the plan before applying it.
+
+   ```sh
+   terragrunt plan -target='module.talos.proxmox_virtual_environment_vm.this["<node>"]' -out=<scratch>/node.tfplan
+   terragrunt apply <scratch>/node.tfplan
+   ```
+
+3. Wait for the node to be `Ready`, uncordon it, and wait for all Longhorn volumes to be `healthy` again before the next node.
+4. At the end a plain `terragrunt plan` shows no VM or machine config changes.
 
 ## Growing a node's system disk
 
