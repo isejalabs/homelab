@@ -2,8 +2,8 @@
 
 Gives every Flux `Kustomization` and `HelmRelease` the reconciliation settings of the environment instead of a value hardcoded in each unit's `flux/ks.yaml` or `HelmRelease`:
 
-- `spec.interval` of both kinds comes from `FLUX_RECONCILIATION_INTERVAL` in the environment's `cluster-param` ConfigMap (`10m` in `dbg`, `dev`, `poc`, `rebuild`, `src`; `1h` in `head`, `prod`, `qa`, see [`reference/environments.md`](../../../../docs/reference/environments.md#flux-reconciliation-interval)).
-- `spec.retryInterval: 1m` on every `Kustomization`, so a unit that fails during a cold bring-up is retried after a minute and not after a whole `spec.interval` (`10m` or `1h`).
+- `spec.interval` of both kinds comes from `FLUX_RECONCILIATION_INTERVAL` in the environment's `cluster-param` ConfigMap (`10m` in every environment, see [`reference/environments.md`](../../../../docs/reference/environments.md#flux-reconciliation-interval)).
+- `spec.retryInterval: 1m` on every `Kustomization`, so a unit that fails during a cold bring-up is retried after a minute and not after a whole `spec.interval` (`10m`).
 - `spec.driftDetection.mode` of every `HelmRelease` comes from `FLUX_DRIFT_DETECTION_MODE` in `cluster-param` (`warn` in all environments for now). Why, and how an environment moves to `enabled`: [ADR 0021](../../../../docs/decisions/0021-helmrelease-drift-detection.md).
 
 The retry interval is the repo's answer to ordering races that cannot be expressed as a `dependsOn`: for example an app's kopiur `SnapshotPolicy` is rejected until the `kopiur-repository` unit has created the `ClusterRepository` that kopiur's admission webhook reads. A `dependsOn` is still the tool for an ordering that must hold at all times, see [`docs/architecture/kustomize.md`](../../../../docs/architecture/kustomize.md#transformers-and-replacements).

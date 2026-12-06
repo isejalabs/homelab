@@ -14,10 +14,10 @@ Dependency-update/automerge policy per environment is deliberately not a column 
 | --- | --- | --- | --- | --- | --- |
 | `dbg` | minimal | small, 1+1 nodes, `on_boot=false` | 10m | yes | dedicated debugging: investigate an incident on its own separate cluster, apart from `dev`'s enhancement work |
 | `dev` | minimal | medium, 1+3 nodes, `on_boot=true` | 10m | yes | primary feature development and unit testing; often tracks a feature branch via `track-branch` |
-| `head` | full | big, newest Talos/K8s, `ref=HEAD` | 1h | yes | bleeding-edge tracking to catch breakage from new versions early (not currently exercised as a regular, periodic process) |
+| `head` | full | big, newest Talos/K8s, `ref=HEAD` | 10m | yes | bleeding-edge tracking to catch breakage from new versions early (not currently exercised as a regular, periodic process) |
 | `poc` | minimal | small, 1+2 nodes + extra `vms` module | 10m | yes | proof-of-concept testbed for bigger, fundamental changes (e.g. GitOps controller or Terraform approach swaps), kept separate from `dev`'s smaller enhancements |
-| `prod` | full | big, 3+3 HA nodes, own pinned version | 1h | **no** | production; `main`-only apply; excluded from `track-branch` |
-| `qa` | full | big/medium, 1+3 nodes | 1h | yes | validation gate immediately before `prod`; `main`-only apply |
+| `prod` | full | big, 3+3 HA nodes, own pinned version | 10m | **no** | production; `main`-only apply; excluded from `track-branch` |
+| `qa` | full | big/medium, 1+3 nodes | 10m | yes | validation gate immediately before `prod`; `main`-only apply |
 | `rebuild` | full | big/medium (~`prod`, non-HA), 1+3 nodes | 10m | yes | periodic disaster-recovery rehearsal target |
 | `src` | minimal | small, 1+1 nodes, local module source | 10m | yes | develops `terraform-proxmox-talos` itself |
 
@@ -80,12 +80,11 @@ Two entries are worth calling out because they're structural, not just sizing ch
 
 | env | interval |
 | --- | --- |
-| `dbg`, `dev`, `poc`, `rebuild`, `src` | `10m` |
-| `head`, `prod`, `qa` | `1h` |
+| all (`dbg`, `dev`, `head`, `poc`, `prod`, `qa`, `rebuild`, `src`) | `10m` |
 
 Failed `Kustomization`s are retried every `1m` in all environments (`spec.retryInterval`, also set by `set-flux-defaults`), independent of the interval above.
 
-This grouping doesn't line up with the app-deployment split in [the conceptual doc](../architecture/environments.md#1-which-apps-run-there--the-flux-minimalfull-split) — it's its own axis, and no comment in the repo states the rationale explicitly. The most plausible reading (flagged here as inferred, not confirmed): `head`/`prod`/`qa` carry real, steady-state application state that doesn't need fast convergence and benefits from less reconciliation churn, while the other five are more actively iterated on during development/testing and get faster feedback.
+`head`, `prod` and `qa` used to run at `1h`; they were lowered to `10m` so a merged change reaches them within a few minutes instead of up to an hour.
 
 ## Flux drift detection
 
