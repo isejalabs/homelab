@@ -5,6 +5,10 @@ kind: Kustomization
 
 namespace: immich
 
+components:
+  # default deny for the namespace (ADR 0022); the allows are in networkpolicy.yaml here and in the unit immich
+  - ../../../../components/apps/network-default-deny
+
 resources:
   - ns.yaml
   - cluster.yaml

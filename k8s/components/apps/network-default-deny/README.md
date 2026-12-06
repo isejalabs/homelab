@@ -17,6 +17,7 @@ Before that, every workload of the namespace needs its own policy in its unit (`
 
 ## Namespaces that use it
 
+- `immich` ([`immich-db/base`](../../../apps/media/immich-db/base/kustomization.yaml)), [#2553](https://github.com/isejalabs/homelab/issues/2553)
 - `keycloak` ([`_ns/base`](../../../infra/keycloak/_ns/base/kustomization.yaml)), [#1995](https://github.com/isejalabs/homelab/issues/1995)
 
 The table in [`network.md`](../../../../docs/architecture/network.md#network-policies) lists the namespaces and their allows.
