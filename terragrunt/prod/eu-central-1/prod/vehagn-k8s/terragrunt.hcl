@@ -61,7 +61,7 @@ inputs = {
   env = local.env
 
   image = {
-    version        = "v1.14.2"
+    version        = "v1.14.7"
     update_version = "v1.14.7" # renovate: github-releases=siderolabs/talos
     schematic_path = "assets/talos/schematic.yaml"
   }
@@ -76,24 +76,25 @@ inputs = {
       "https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/${local.gateway_api_version}/config/crd/experimental/gateway.networking.k8s.io_tlsroutes.yaml",
       "https://raw.githubusercontent.com/alex1989hu/kubelet-serving-cert-approver/v0.11.0/deploy/standalone-install.yaml",
     ]
-    gateway             = "10.7.8.1"
-    gateway_api_version = local.gateway_api_version
-    kubernetes_version  = "v1.35.9" # renovate: github-releases=kubernetes/kubernetes
-    kubelet             = <<-EOT
+    gateway                      = "10.7.8.1"
+    gateway_api_version          = local.gateway_api_version
+    kubernetes_version           = "v1.35.9" # renovate: github-releases=kubernetes/kubernetes
+    kubelet                      = <<-EOT
       extraArgs:
         # https://www.talos.dev/v1.11/kubernetes-guides/configuration/deploy-metrics-server/
         rotate-server-certificates: true
       registerWithFQDN: true
     EOT
-    machine_features    = <<-EOT
+    machine_features             = <<-EOT
       # https://www.talos.dev/v1.8/kubernetes-guides/network/deploying-cilium/#known-issues
       hostDNS:
         forwardKubeDNSToHost: false
     EOT
-    name                = "${local.env}-${local.projectname}"
-    on_boot             = local.on_boot
-    proxmox_cluster     = "iseja-lab"
-    vip                 = "10.7.8.180"
+    name                         = "${local.env}-${local.projectname}"
+    on_boot                      = local.on_boot
+    proxmox_cluster              = "iseja-lab"
+    talos_machine_config_version = "v1.14.7" # renovate: github-releases=siderolabs/talos
+    vip                          = "10.7.8.180"
   }
 
   nodes = {
@@ -109,7 +110,6 @@ inputs = {
       ram_dedicated = local.ctrl_ram
       startup       = local.ctrl_startup
       vlan_id       = local.vlan_id
-      update        = true
     }
     "${local.env}-ctrl-02.${local.domain}" = {
       host_node     = "pve4"
@@ -123,7 +123,6 @@ inputs = {
       ram_dedicated = local.ctrl_ram
       startup       = local.ctrl_startup
       vlan_id       = local.vlan_id
-      update        = true
     }
     "${local.env}-ctrl-03.${local.domain}" = {
       host_node     = "pve5"
@@ -137,7 +136,6 @@ inputs = {
       ram_dedicated = local.ctrl_ram
       startup       = local.ctrl_startup
       vlan_id       = local.vlan_id
-      update        = true
     }
     "${local.env}-work-01.${local.domain}" = {
       host_node     = "pve1"
@@ -151,7 +149,6 @@ inputs = {
       disk_size     = local.work_disk_size
       ram_dedicated = local.work_ram
       startup       = local.work_startup
-      update        = true
       # ConBee II: attached manually (`qm set 7008184 --usb0 host=1cf1:0030` on pve1) because the API token cannot set raw host USB
       # devices (isejalabs/terraform-proxmox-talos#292). Kept here so Terraform sees no difference and does not try to
       # remove it, which fails the same way; keep this and the VM's actual USB entry in sync until #292 is resolved.
@@ -170,7 +167,6 @@ inputs = {
       disk_size     = local.work_disk_size
       ram_dedicated = local.work_ram
       startup       = local.work_startup
-      update        = true
       vlan_id       = local.vlan_id
     }
     "${local.env}-work-03.${local.domain}" = {
@@ -185,7 +181,6 @@ inputs = {
       disk_size     = local.work_disk_size
       ram_dedicated = local.work_ram
       startup       = local.work_startup
-      update        = true
       vlan_id       = local.vlan_id
     }
   }
