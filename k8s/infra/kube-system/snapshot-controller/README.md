@@ -13,7 +13,7 @@ The CSI [snapshot-controller](https://github.com/kubernetes-csi/external-snapsho
 
 ## Purpose
 
-Kubernetes ships the snapshot API but not the controller. Longhorn's local snapshots and the kopiur backups of every app that uses `apps/storage/pvc` start from a `VolumeSnapshot`, so this must be healthy before any backup runs. One replica; leader election is relaxed (10 s renewals) to write less to etcd.
+Kubernetes ships the snapshot API but not the controller. Longhorn's local snapshots and the kopiur backups of every app that uses `apps/storage/pvc` start from a `VolumeSnapshot`, so this must be healthy before any backup runs. Two replicas in `prod`, `qa` and `rebuild`, one elsewhere, spread over the nodes with the chart's PodDisruptionBudget (`maxUnavailable: 1`); leader election is relaxed (10 s renewals) to write less to etcd.
 
 ## Where it is used
 
