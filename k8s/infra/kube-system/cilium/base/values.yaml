@@ -42,8 +42,24 @@ envoy:
 gatewayAPI:
   enabled: true
 
+# Flows stay in each agent (no Relay, no UI); only dropped ones are also written to /var/run/cilium/hubble on the node
+# (kept across agent restarts, lost on a node reboot)
 hubble:
-  enabled: false
+  enabled: true
+  export:
+    static:
+      allowList:
+        - '{"verdict":["DROPPED","ERROR"]}'
+      # the IPv6 neighbour and multicast chatter of every new pod, refused by the IPv4-only datapath
+      denyList:
+        - '{"drop_reason_desc":["UNSUPPORTED_L3_PROTOCOL"]}'
+      enabled: true
+      fileMaxBackups: 3
+      fileMaxSizeMb: 10
+  relay:
+    enabled: false
+  ui:
+    enabled: false
 
 # The agent's short-lived init containers (config, mount-cgroup, apply-sysctl-overwrites, mount-bpf-fs,
 # clean-cilium-state); install-cni-binaries keeps the chart's own cni.resources. The chart sets none. The limit is generous:
