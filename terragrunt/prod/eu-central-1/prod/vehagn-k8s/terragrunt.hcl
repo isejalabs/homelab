@@ -35,7 +35,7 @@ locals {
 
   # Reuse the common variables from the envcommon configuration
   cilium_path         = include.envcommon.locals.cilium_path
-  cpu_type            = include.envcommon.locals.cpu_type
+  cpu_type            = "host" # all Proxmox hosts have the same CPU (#2580)
   ctrl_cpu            = include.envcommon.locals.ctrl_cpu
   ctrl_datastore      = include.envcommon.locals.ctrl_datastore
   ctrl_disk_size      = include.envcommon.locals.ctrl_disk_size
@@ -104,6 +104,7 @@ inputs = {
       ip            = "10.7.8.181"
       vm_id         = 7008181
       cpu           = local.ctrl_cpu
+      cpu_type      = local.cpu_type
       datastore     = local.ctrl_datastore
       dns           = local.dns
       disk_size     = local.ctrl_disk_size
@@ -117,6 +118,7 @@ inputs = {
       ip            = "10.7.8.182"
       vm_id         = 7008182
       cpu           = local.ctrl_cpu
+      cpu_type      = local.cpu_type
       datastore     = local.ctrl_datastore
       dns           = local.dns
       disk_size     = local.ctrl_disk_size
@@ -130,6 +132,7 @@ inputs = {
       ip            = "10.7.8.183"
       vm_id         = 7008183
       cpu           = local.ctrl_cpu
+      cpu_type      = local.cpu_type
       datastore     = local.ctrl_datastore
       dns           = local.dns
       disk_size     = local.ctrl_disk_size
