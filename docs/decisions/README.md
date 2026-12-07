@@ -60,5 +60,5 @@ status: current | planning | superseded
 | [0019](0019-public-disclosure-policy.md) | Public disclosure of homelab details: what is public, generalized or never published | planning |
 | [0020](0020-opnsense-administrator-login.md) | OPNsense administrator login through OIDC | current |
 | [0021](0021-container-image-cache.md) | Container image cache: zot on the NAS, used through Talos registry mirrors | planning |
-| [0021](0021-helmrelease-drift-detection.md) | Drift detection for Flux HelmReleases | current |
 | [0022](0022-network-policy-model.md) | Network policy model: default deny per namespace, opted in one namespace at a time | current |
+| [0023](0023-helmrelease-drift-detection.md) | Drift detection for Flux HelmReleases | current |
