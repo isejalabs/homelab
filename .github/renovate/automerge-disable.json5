@@ -21,7 +21,7 @@
     },
     {
       description: "disable automerge for specific file paths",
-      matchFileNames: [".github/**", "terragrunt/**", "tofu/**"],
+      matchFileNames: [".github/**", "terragrunt/**", "tofu/**", "truenas/**"],
       automerge: false,
       addLabels: ["updateStrategy:manual"],
       assignees: ["sebiklamar"],
