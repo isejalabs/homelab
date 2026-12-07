@@ -94,7 +94,7 @@ The same `cluster-param` sets `FLUX_DRIFT_DETECTION_MODE`, which [`set-flux-defa
 | --- | --- |
 | all 8 | `warn` |
 
-`warn` reports a change made outside Flux to an object of a chart (a Warning event with reason `DriftDetected`, the condition `Drifted=True`), `enabled` also reverts it. An environment moves to `enabled` after a week with `warn` and no unexplained drift report, in the order non-production, `qa`, `prod` ([ADR 0021](../decisions/0021-helmrelease-drift-detection.md)).
+`warn` reports a change made outside Flux to an object of a chart (a Warning event with reason `DriftDetected`, the condition `Drifted=True`), `enabled` also reverts it. An environment moves to `enabled` after a week with `warn` and no unexplained drift report, in the order non-production, `qa`, `prod` ([ADR 0023](../decisions/0023-helmrelease-drift-detection.md)).
 
 ## Domain and naming
 
