@@ -48,7 +48,7 @@ locals {
 
   # Set some values common accross all environments
   cilium_path           = "k8s/infra/kube-system/cilium"
-  cpu_type              = "custom-x86-64-v2-AES-AVX"
+  cpu_type              = "host" # all Proxmox hosts have the same CPU (#2580)
   ctrl_cpu              = 2
   ctrl_disk_size        = 10
   ctrl_ram              = 4096

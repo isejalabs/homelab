@@ -36,7 +36,7 @@ locals {
   # Reuse the common variables from the envcommon configuration
   bulk_disk_size      = include.envcommon.locals.work_disk_size-big
   cilium_path         = include.envcommon.locals.cilium_path
-  cpu_type            = "host" # all Proxmox hosts have the same CPU (#2580)
+  cpu_type            = include.envcommon.locals.cpu_type
   ctrl_cpu            = include.envcommon.locals.ctrl_cpu
   ctrl_datastore      = include.envcommon.locals.ctrl_datastore
   ctrl_disk_size      = include.envcommon.locals.ctrl_disk_size
