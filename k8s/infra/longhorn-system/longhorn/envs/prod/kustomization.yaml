@@ -6,3 +6,13 @@ components:
 
 resources:
   - ../../base
+
+patches:
+  # Workers of dev, prod and qa share Proxmox hosts: each environment snapshots at its own minute.
+  - patch: |-
+      - op: replace
+        path: /spec/cron
+        value: "40 * * * *"
+    target:
+      kind: RecurringJob
+      name: hourly-snapshot
