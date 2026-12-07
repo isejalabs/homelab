@@ -50,6 +50,9 @@ hubble:
     static:
       allowList:
         - '{"verdict":["DROPPED","ERROR"]}'
+      # the IPv6 neighbour and multicast chatter of every new pod, refused by the IPv4-only datapath
+      denyList:
+        - '{"drop_reason_desc":["UNSUPPORTED_L3_PROTOCOL"]}'
       enabled: true
       fileMaxBackups: 3
       fileMaxSizeMb: 10
