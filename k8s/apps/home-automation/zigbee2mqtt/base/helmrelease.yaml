@@ -40,7 +40,7 @@ spec:
               ZIGBEE2MQTT_CONFIG_SERIAL_PORT: /dev/ttyACM0
             image:
               repository: ghcr.io/koenkk/zigbee2mqtt
-              tag: 2.14.4 # renovate: docker=ghcr.io/koenkk/zigbee2mqtt
+              tag: 2.14.4@sha256:c8148d9f81561af71078b4d74515911748366c32ca6e8a722923b6d2e53ec76a # renovate: docker=ghcr.io/koenkk/zigbee2mqtt
             probes:
               liveness:
                 spec:
