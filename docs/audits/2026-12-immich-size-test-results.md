@@ -42,9 +42,11 @@ Started 2026-11-26 20:10:32 UTC, last face detection 02:33 UTC: **6 h 23 min**. 
 - **Video:** 159 videos (6.9 GB, 92 minutes of footage) were transcoded in 69 minutes next to other jobs, the output was about 8.8 GB, larger than the source. 200 videos (30.5 GB) needed no transcode. No 4K source was in the set.
 - **Machine learning:** face detection followed the JPEG previews with a median delay of 47 minutes.
 - **Resources:** server CPU up to 1.9 cores as an hourly average (peaks at the 3.5 limit), anonymous memory at most 3.3 GiB, the cgroup at its 5 GiB limit with page cache. Machine learning at most 1.1 GiB. Hourly values: [`data/2026-11-immich-import-2022-samples-hourly.tsv`](data/2026-11-immich-import-2022-samples-hourly.tsv) (from 21:01 UTC), previews per type: [`data/2026-11-immich-import-2022-previews-hourly.tsv`](data/2026-11-immich-import-2022-previews-hourly.tsv).
+- **Database and Valkey:** PostgreSQL averaged 47–134 millicores per hour with at most 0.76 GiB, Valkey stayed around 20–30 millicores and 20 MiB.
+- **Idle, after the import:** server 4–42 millicores on average with 1.5–1.9 GiB anonymous memory, machine learning 3–54 millicores with 0.7–0.9 GiB, PostgreSQL 14–20 millicores with about 0.75 GiB.
 - **NFS and disk:** in one 60 s reading at 21:00 UTC the server read 24 MB/s with 168 `READ` operations a second at 32 ms on average, and its cgroup I/O pressure was about 64 %. In the NEF phase the worker wrote 13–18 MB/s to its own disk (temporary files of the image library), in the JPEG phase 2.5–4.4 MB/s.
 - **Proxmox hosts:** `pve4` (host of `fiona`) was at 91–93 % CPU in the two hours before the import and at 75–94 % during it, so the saturation was not caused by the import. `pve6` stayed between 18 and 29 %.
-- **Generated files:** about 12.6 GB (97 % of the files measured, the rest extrapolated), images about 0.46 MB each.
+- **Generated files:** about 12.6 GB (97 % of the files measured, the rest extrapolated), images about 0.46 MB each. That is 7 % of the originals, below the 10–20 % of the Immich documentation.
 - **Excluding files after the scan has started does not save work:** the exclusion patterns for RAW were saved after the crawl. The nightly scan moved the 2,581 NEF assets to the trash, and 1,406 of their previews were still generated after that.
 
 ## Run 2: 19,264 JPEG XL renditions, 41.6 GB
@@ -64,7 +66,7 @@ Started 2026-11-26 20:10:32 UTC, last face detection 02:33 UTC: **6 h 23 min**. 
 - **Machine learning:** 1.34 of 1.5 CPU in one reading, its node at 96 %.
 - **Interruption:** the database pod was recreated at 18:19 UTC (cause not determined). The server pod shows 7 restarts. The last one, at 18:20 UTC, ended with exit code 1 and `EHOSTUNREACH` on the database port; when the other six happened and why was not examined. The preview rate dipped from 18:00 to 18:30.
 - **Generated files:** 8.5 GB for all 19,264 assets (preview 424 KB, thumbnail 18 KB on average), 20 % of the originals.
-- **NFS and hosts:** the worker received 2–7 MB/s as hourly averages. `fiona` used 11–27 % CPU, `pve4` 63–95 %, `pve1` 62–78 %.
+- **NFS and hosts:** the worker received 2–7 MB/s as hourly averages. `fiona` used 11–27 % CPU, `pve4` 63–95 %, `pve1` 62–78 %, `pve6` (host of the server) 12–27 %.
 
 Hourly values: [`data/2026-12-immich-import-renditions-hourly.tsv`](data/2026-12-immich-import-renditions-hourly.tsv).
 
