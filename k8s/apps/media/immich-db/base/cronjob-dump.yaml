@@ -19,7 +19,7 @@ spec:
         spec:
           containers:
             - name: upload
-              image: public.ecr.aws/aws-cli/aws-cli:2.43.3@sha256:60216609894490414bd7b7e59738bd5fccbc885d131dd2d862c704766307c25d
+              image: public.ecr.aws/aws-cli/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd
               command:
                 - /bin/sh
                 - -ec
@@ -154,7 +154,7 @@ spec:
                   mountPath: /dump
             - name: fetch-age
               # the aws-cli image is already pulled for the upload step and has curl and python3, but no tar and no age
-              image: public.ecr.aws/aws-cli/aws-cli:2.43.3@sha256:60216609894490414bd7b7e59738bd5fccbc885d131dd2d862c704766307c25d
+              image: public.ecr.aws/aws-cli/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd
               command:
                 - /bin/sh
                 - -ec
