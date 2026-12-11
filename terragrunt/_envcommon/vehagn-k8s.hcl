@@ -76,6 +76,7 @@ locals {
   disk_longhorn-small  = 10
   disk_longhorn-medium = 20
   disk_longhorn-big    = 30
+  disk_longhorn-large  = 40
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
