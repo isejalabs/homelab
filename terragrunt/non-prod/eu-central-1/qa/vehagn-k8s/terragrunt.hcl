@@ -226,7 +226,7 @@ inputs = {
 
   volumes = {
     longhorn = {
-      size = include.envcommon.locals.disk_longhorn-medium
+      size = include.envcommon.locals.disk_longhorn-large
       type = "disk"
     }
   }
