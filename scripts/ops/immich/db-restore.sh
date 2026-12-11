@@ -169,6 +169,11 @@ DOWNLOAD_SCRIPT='case "${DUMP_KEY}" in
 esac
 test -s /dump/immich.dump'
 
+# Memory limit of the `download` and `restore` containers. The restore Job inherits everything else from the dump CronJob,
+# but not the memory limit: downloading and decrypting a whole dump needs far more than the 256Mi the dump job runs with
+# (a dump of about 860 MB was OOMKilled), and the dump keeps growing.
+RESTORE_MEMORY_LIMIT="${RESTORE_MEMORY_LIMIT:-2Gi}"
+
 # Builds a one-shot Job from the live dump CronJob and prints it as JSON. $1 is the Job name, $2 the mode:
 # `list` runs an S3 listing in the aws-cli container; `load` downloads dump $3 (decrypting it when its key ends
 # in `.age`, with the Secret ${IDENTITY_SECRET}) and `pg_restore`s it into database $4. Image, credentials,
@@ -177,7 +182,7 @@ test -s /dump/immich.dump'
 build_job() {
     kc get cronjob "${CRONJOB}" -o json | jq \
         --arg name "$1" --arg mode "$2" --arg key "${3:-}" --arg db "${4:-}" \
-        --arg identity "${IDENTITY_SECRET}" --arg download "${DOWNLOAD_SCRIPT}" '
+        --arg identity "${IDENTITY_SECRET}" --arg download "${DOWNLOAD_SCRIPT}" --arg memory "${RESTORE_MEMORY_LIMIT}" '
         .spec.jobTemplate.spec.template.spec as $pod
         | ($pod.containers[] | select(.name == "upload")) as $aws
         | ($pod.initContainers[] | select(.name == "dump")) as $pg
@@ -197,12 +202,12 @@ build_job() {
                        $pod
                        | .initContainers = (
                            (if $encrypted then [$fetch] else [] end)
-                           + [$aws + {name: "download", command: ["/bin/sh", "-ec", $download],
+                           + [$aws + {name: "download", resources: ($aws.resources * {limits: {memory: $memory}}), command: ["/bin/sh", "-ec", $download],
                                env: ($aws.env + [{name: "DUMP_KEY", value: $key}]),
                                volumeMounts: ($aws.volumeMounts
                                               + (if $encrypted then [{name: "identity", mountPath: "/identity", readOnly: true}] else [] end))}])
                        | .volumes += (if $encrypted then [{name: "identity", secret: {secretName: $identity}}] else [] end)
-                       | .containers = [$pg + {name: "restore",
+                       | .containers = [$pg + {name: "restore", resources: ($pg.resources * {limits: {memory: $memory}}),
                            command: ["pg_restore", "--no-owner", "--exit-on-error", "--dbname=" + $db, "/dump/immich.dump"]}]
                      end)}}}'
 }
