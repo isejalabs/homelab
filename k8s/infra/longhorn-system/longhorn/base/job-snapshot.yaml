@@ -1,4 +1,5 @@
-# Hourly snapshots for all (default) volumes
+# Hourly snapshots for all (default) volumes. Every replica holds the whole snapshot chain, so
+# retention multiplies on-disk space; 6 keeps about six hours of point-in-time history.
 apiVersion: longhorn.io/v1beta2
 kind: RecurringJob
 metadata:
@@ -9,5 +10,5 @@ spec:
   cron: "0 * * * *"
   groups:
     - default
-  retain: 24
+  retain: 6
   task: snapshot
