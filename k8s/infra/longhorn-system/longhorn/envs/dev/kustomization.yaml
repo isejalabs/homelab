@@ -15,4 +15,4 @@ patches:
         value: "30 * * * *"
     target:
       kind: RecurringJob
-      name: hourly-snapshot
+      name: hourly-snapshot|cache-snapshot

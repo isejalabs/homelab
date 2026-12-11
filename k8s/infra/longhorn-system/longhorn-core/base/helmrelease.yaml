@@ -109,6 +109,8 @@ spec:
       # -- Default number of replicas for volumes created using the Longhorn UI. For Kubernetes configuration, modify the `numberOfReplicas` field in the StorageClass. The default value is "{"v1":"3","v2":"3"}".
       defaultReplicaCount: 2
       storageReservedPercentageForDefaultDisk: 0
+      # -- Let the weekly filesystem trim also reclaim the blocks of removed snapshots (default false).
+      removeSnapshotsDuringFilesystemTrim: true
 
     global:
       timezone: Europe/Berlin

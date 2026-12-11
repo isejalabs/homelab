@@ -8,14 +8,14 @@ The configuration around [Longhorn core](../longhorn-core/README.md): the `Stora
 | --- | --- |
 | Namespace | `longhorn-system` |
 | Runs in | all 8 environments (Flux set `optional`); every environment includes the full infra set |
-| Installed via | Raw Longhorn and Kubernetes resources in `base/`: `StorageClass`es, `VolumeSnapshotClass` `vsc-standard`, two `RecurringJob`s |
+| Installed via | Raw Longhorn and Kubernetes resources in `base/`: `StorageClass`es, `VolumeSnapshotClass` `vsc-standard`, three `RecurringJob`s |
 | Flux Kustomization | `longhorn`, depends on `longhorn-core` |
 
 ## Purpose
 
 One driver, several profiles, so an app picks a class by what it needs (`STORAGE_CLASS` in its Flux Kustomization, see [`app-storage.md`](../../../../docs/operations/app-storage.md)). Filesystem, replica count and reclaim policy of every class are stated once, in [`storage.md`](../../../../docs/architecture/storage.md#storageclasses--one-driver-several-tradeoff-profiles), and not repeated here; the manifests are `base/sc-*.yaml`. Besides the data classes there are disposable ones for the kopiur mover (`longhorn-scratch-*`, `longhorn-cache`).
 
-The recurring jobs take a snapshot every hour and trim filesystems weekly (Saturday 04:07), see [`base/job-snapshot.yaml`](base/job-snapshot.yaml) and [`base/job-fs-trim-default.yaml`](base/job-fs-trim-default.yaml). The snapshot runs on the full hour, except in `qa` (minute 20), `dev` (minute 30) and `prod` (minute 40), see their overlays: their workers share Proxmox hosts, so they must not all snapshot at once, and the full hour stays free for the other environments and other hourly jobs.
+The recurring jobs take a snapshot every hour (`hourly-snapshot`, retain 6; `cache-snapshot`, retain 3, for the `longhorn-cache` class through the `cache` group) and trim filesystems weekly (Saturday 04:07), see [`base/job-snapshot.yaml`](base/job-snapshot.yaml) and [`base/job-fs-trim-default.yaml`](base/job-fs-trim-default.yaml). The snapshot runs on the full hour, except in `qa` (minute 20), `dev` (minute 30) and `prod` (minute 40), see their overlays: their workers share Proxmox hosts, so they must not all snapshot at once, and the full hour stays free for the other environments and other hourly jobs.
 
 ## Where it is used
 

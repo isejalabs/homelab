@@ -20,5 +20,8 @@ parameters:
   # Number of replicas for each volume
   numberOfReplicas: "2"
 
+  # Snapshots from the short-retention `cache` group instead of `default` (see job-snapshot-cache.yaml)
+  recurringJobSelector: '[{"name":"cache","isGroup":true}]'
+
   # Stale replica timeout before rebuild (default: 30 minutes)
   staleReplicaTimeout: "30"
