@@ -1,0 +1,18 @@
+# zot image cache on the NAS fiona, installed by hand as a TrueNAS custom app (see README.md next to this file).
+# Renovate proposes new versions here; a merged update changes nothing until it is applied on fiona.
+services:
+  zot:
+    deploy:
+      resources:
+        limits:
+          memory: 1G # a starting value, not measured yet
+    image: ghcr.io/project-zot/zot:v2.1.24@sha256:d8e106547699efc16c0267d7ff29efd7b17d93ecfc8c3b4d76437c2a690d9030
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+    volumes:
+      # <certificate>: name of the certificate in TrueNAS that covers the host name of the NAS
+      - /etc/certificates/<certificate>.crt:/etc/zot/tls/tls.crt:ro
+      - /etc/certificates/<certificate>.key:/etc/zot/tls/tls.key:ro
+      - /mnt/fiona2/gamma/srv/zot/config/config.json:/etc/zot/config.json:ro
+      - /mnt/fiona2/gamma/srv/zot/data:/var/lib/zot

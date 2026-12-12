@@ -260,6 +260,7 @@ nav:
     - Zigbee2MQTT: k8s/apps/home-automation/zigbee2mqtt/README.md
     - Zigbee2MQTT login: k8s/apps/home-automation/zigbee2mqtt-auth/README.md
   - Terragrunt envcommon: terragrunt/_envcommon/README.md
+  - zot image cache: truenas/zot/README.md
   - Scripts:
     - Overview: scripts/README.md
     - CI validation: scripts/ci/README.md
@@ -295,6 +296,7 @@ nav:
   - "ADR 0018 · Media source of truth: Lightroom Classic and Immich": docs/decisions/0018-media-source-of-truth.md
   - "ADR 0019 · Public disclosure of homelab details": docs/decisions/0019-public-disclosure-policy.md
   - "ADR 0020 · OPNsense administrator login through OIDC": docs/decisions/0020-opnsense-administrator-login.md
+  - "ADR 0021 · Container image cache: zot on the NAS": docs/decisions/0021-container-image-cache.md
   - "ADR 0022 · Network policy model: default deny per namespace": docs/decisions/0022-network-policy-model.md
   - "ADR 0023 · Drift detection for Flux HelmReleases": docs/decisions/0023-helmrelease-drift-detection.md
 - Audits and plans (dated snapshots):

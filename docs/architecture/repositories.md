@@ -35,7 +35,7 @@ Colocate code that shares a change unit and a toolchain, not everything that is 
 | Configuration inside a long-lived Linux host | Salt | Packages, files, services and cron on Proxmox hosts, monitoring2, loghost, ns2; Checkmk agents and plugins |
 | Anything running in Kubernetes | Flux | Everything under `k8s/infra` and `k8s/apps` |
 | Checkmk site configuration (password store, hosts, rules) | Terraform (planned, [ADR 0015](../decisions/0015-checkmk-configuration-as-code.md)); Ansible is set aside for now | Via the community provider; objects it cannot express stay manual and documented |
-| Application settings of other appliances | Manual, documented | TrueNAS |
+| Application settings of other appliances | Manual, documented | TrueNAS, including the custom app defined in [`truenas/zot/`](../../truenas/zot/README.md) |
 | GitHub repository/branch settings | Manual, documented | `main`'s branch protection (required status checks, PR-before-merge) — see [`ci.md`](ci.md) for what's actually required and why; no Terraform GitHub provider exists in this repo, this is a deliberate exception for a low-churn setting rather than new IaC surface area |
 
 Rules of thumb:

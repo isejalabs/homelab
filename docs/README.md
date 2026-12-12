@@ -32,6 +32,7 @@ This is the single index of the documentation, grouped by task. Each folder's ow
 | Install the pinned tools with mise, or fix its `missing` and `not in the lockfile` warnings | [`mise.md`](operations/mise.md) |
 | Look up app storage variables (`STORAGE_*`, `PUID`, `PGID`) | [`app-storage.md`](operations/app-storage.md) |
 | Set up or check the Immich media storage on the NAS `fiona` (datasets, NFS, snapshots, borgbackup) | [`immich-media-storage.md`](operations/immich-media-storage.md) |
+| Install or update the container image cache (zot) on the NAS `fiona` | [`truenas/zot/README.md`](../truenas/zot/README.md) |
 | Create the Checkmk `terraform` automation user | [`checkmk-automation-user.md`](operations/checkmk-automation-user.md) |
 | Reach the homelab through the WireGuard hub on `srv3`, or move `gw4` and a client to it | [`wireguard-srv3.md`](operations/wireguard-srv3.md) |
 | Run or script Proxmox VM power and snapshot actions | [`proxmox-vm-power.md`](operations/proxmox-vm-power.md), [`proxmox-vm-snapshots.md`](operations/proxmox-vm-snapshots.md) |

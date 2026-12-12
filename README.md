@@ -63,6 +63,7 @@ This is the one map of the top-level folders; the `k8s` tree is described once i
 📁 homelab
 ├── 📁 terragrunt  # OpenTofu/Terragrunt IaC: provisions Proxmox VMs and installs Talos Linux (see terragrunt/README.md)
 ├── 📁 k8s         # cluster bootstrap + the infra/apps Flux reconciles + the shared DRY kustomize components layer (see k8s/README.md)
+├── 📁 truenas     # container definitions applied by hand on the TrueNAS host: the zot image cache (see truenas/zot/README.md)
 ├── 📁 scripts     # helper scripts: ci/ checks, ops/ just-wrapped procedures, tools/ run by hand (see scripts/README.md)
 ├── 📁 docs        # cross-cutting architecture docs and task-grouped runbooks: operations, backup, identity, troubleshooting (see docs/README.md)
 ├── 📁 .agents     # shared agent instructions/skills (YAML sorting conventions, track-branch, port-app)
