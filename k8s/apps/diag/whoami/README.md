@@ -15,6 +15,8 @@ Traefik's [`whoami`](https://github.com/traefik/whoami) is a tiny HTTP server th
 
 A known-good backend to prove that a new environment or a change in the network stack works, with no state and no credentials: does the `internal` Gateway route by hostname, does the wildcard certificate match, does external-dns publish the name, does a load balancer address get advertised. The echoed headers also show what a proxy hop adds (for example `X-Forwarded-*`).
 
+`dev` runs two replicas, spread over the nodes, with a PodDisruptionBudget of `maxUnavailable: 1`.
+
 ## Where it is used
 
 - **Used by**: nobody; it exists to be queried by hand and by smoke tests.

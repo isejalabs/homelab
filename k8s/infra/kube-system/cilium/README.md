@@ -15,6 +15,8 @@
 
 Without it no pod has a network. Specifically here: pod networking and `kubeProxyReplacement` (Talos reaches the API server at `localhost:7445`), the Gateway API implementation behind every `HTTPRoute`, LB IPAM for `LoadBalancer` Services and Gateways, and the BGP control plane that makes those addresses reachable although the nodes sit in a different subnet. Egress gateway is enabled, mutual authentication is off. Hubble runs inside the agents only (no Relay, no UI) and writes dropped flows to a file on each node, see [`network.md`](../../../../docs/architecture/network.md#network-policies). The whole networking story: [`network.md`](../../../../docs/architecture/network.md#cilium-lb-ipam-and-bgp-route-advertisement); why BGP and not L2: [ADR 0008](../../../../docs/decisions/0008-cilium-bgp.md).
 
+The operator runs two replicas (chart default) that the chart's required anti-affinity keeps on different nodes; the chart's PodDisruptionBudget (`maxUnavailable: 1`) is switched on.
+
 ## Where it is used
 
 - **Used by**: every workload (pod network), every `Gateway` and `LoadBalancer` Service (address from `bgp-pool`, advertised by [`bgp-advertisement.yaml`](base/bgp-advertisement.yaml)), and the [`gateway`](../../gateway-api/gateway/README.md) unit.

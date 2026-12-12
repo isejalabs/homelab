@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: whoami
+spec:
+  # maxUnavailable, not minAvailable: environments that run a single replica must still let a node drain
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: whoami

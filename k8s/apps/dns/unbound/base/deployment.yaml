@@ -80,6 +80,14 @@ spec:
         runAsUser: 1000 # _unbound user
         seccompProfile:
           type: RuntimeDefault
+      # prod and qa run two replicas (envs/<env>/deployment.yaml): keep them on different nodes when there are enough
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app: unbound
+          maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
       volumes:
         - name: unbound-conf
           configMap:
