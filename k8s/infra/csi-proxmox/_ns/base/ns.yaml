@@ -5,3 +5,8 @@ metadata:
   name: _
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    pod-security.kubernetes.io/audit: privileged
+    # privileged: the CSI node plugin is privileged, adds SYS_ADMIN and mounts hostPath /dev, /sys and /var/lib/kubelet to attach and mount volumes
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: privileged
