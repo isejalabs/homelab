@@ -322,6 +322,21 @@ Roll it out one node at a time instead:
 
 **Back up first:** `just proxmox::snapshot::create -e <env> --name pre_<issue>_resize` snapshots the Talos VMs. The data VMs are not picked up by the `<env>` discovery, but the snapshot config of a Talos VM lists the attached EPHEMERAL and Longhorn disks (`scsi1`, `scsi2`); a rollback was not exercised, and after a grow it would reset the size too. Delete the snapshot afterwards, it holds the old blocks.
 
+### Growing the Longhorn disk
+
+[#2625](https://github.com/isejalabs/homelab/issues/2625), done on 2026-12-12 on the four `qa` workers (20 to 40 GiB) and the three `prod` workers (30 to 40 GiB). The size is the `disk_longhorn-*` class of the unit, and the Talos `UserVolumeConfig` selects the disk by that size (`disk.size == 40u * GiB`). The procedure above applies, with these differences. Take one worker at a time, with all attached volumes `healthy` before each one.
+
+1. Target one node: first `data_vm["<node>"]` alone, then `data_vm`, `this` and `talos_machine_configuration_apply` of that node. The second apply fails with `not owned by this VM` as above; the plan after it shows only the machine-config apply.
+2. Drain the node, then power-cycle the VM (`qm shutdown`, `qm start`). After only a `talosctl reboot` the guest keeps the old size and the volume `u-longhorn` is `failed`, because the selector no longer matches.
+3. Uncordon. Talos grows the XFS filesystem itself; no manual partition or filesystem step is needed.
+
+Two things seen on `prod`:
+
+- A pod pinned to the node with a `nodeSelector` (here `zigbee2mqtt`) is down from the drain until the node is back. Check for such pods before the drain (`kubectl get pod <pod> -o jsonpath='{.spec.nodeSelector}'`) and keep the time between drain and power cycle short.
+- The drain can time out on the Longhorn `instance-manager` pod while Longhorn's snapshot controller still holds a volume attached on the node (`attachmentTickets` of `volumeattachments.longhorn.io`). On `prod-work-01` the VM was power-cycled with that pod left, after checking that all attached volumes were `healthy` with a replica on another node.
+
+**Check:** `talosctl get volumestatus u-longhorn` shows the new size, `nodes.longhorn.io` reports the new `storageMaximum` and the disk `Schedulable`, and the volumes are `healthy` again (up to 15 minutes per worker in `qa`).
+
 ## 6. Proxmox host: unplanned reset or hang
 
 The Proxmox hosts `pve1` to `pve6` that run the nodes are not managed from this repository but by Salt ([`sebiklamar/salt-iseja.net`](https://github.com/sebiklamar/salt-iseja.net), the `pve*` block of `base/top.sls`). One state there makes a hard hang of a host recover by itself and leave a trace, after `pve4` froze on 2026-11-14 without a single kernel message ([#2310](https://github.com/isejalabs/homelab/issues/2310), measures in [#2312](https://github.com/isejalabs/homelab/issues/2312)). It applies to every `pve*` host that is up when Salt runs; a host that was down gets it with its next state run.
