@@ -72,6 +72,8 @@ just backup::immich::restore -e <env> --identity <age private key file>
 kubectl exec -n immich deploy/immich-valkey --context admin@<env>-homelab -- valkey-cli ping
 ```
 
+**Job queues after a Valkey restart**: Valkey persists nothing, so a recreated pod (image update, node drain) drops all queued Immich jobs. In the bulk import in `qa` in December 2026 a Renovate update of the Valkey image did that, and face detection, OCR and smart search were not queued again on their own in the following 22 hours ([audit](../../../../docs/audits/2026-12-immich-size-test-results.md)). Check **Administration > Jobs** afterwards and start the affected jobs with **Missing**.
+
 ## Upstream
 
 - Immich: <https://immich.app/>, source <https://github.com/immich-app/immich>; the database requirements are in its documentation under "Pre-existing Postgres" (`docs/docs/administration/postgres-standalone.md` in the source)
