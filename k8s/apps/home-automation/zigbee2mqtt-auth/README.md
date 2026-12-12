@@ -24,6 +24,10 @@ The Zigbee2MQTT frontend has no login that a single sign-on can use: its only pr
 
 Not exposed on its own; the in-cluster Service is `oauth2-proxy` in `zigbee2mqtt`. The frontend hostname is in [`zigbee2mqtt`](../zigbee2mqtt/README.md#access).
 
+## Network policy
+
+Two policies, both in [`base/networkpolicy.yaml`](base/networkpolicy.yaml): `zigbee2mqtt-only-from-oauth2-proxy` (the frontend admits the proxy only) and `oauth2-proxy` (the proxy admits the Gateways on 4180 and may reach the Keycloak pods on 8080 and Zigbee2MQTT on 8080), the allows of the default-deny model of [ADR 0022](../../../../docs/decisions/0022-network-policy-model.md). Zigbee2MQTT's own egress is in [`zigbee2mqtt`](../zigbee2mqtt/README.md#network-policy). If the login stops working with a 403 "Access denied" from the Gateway, the proxy's egress to Keycloak is missing.
+
 ## Updates
 
 The proxy's chart is pinned once for all consumers in the component, see its [Updates](../../../components/apps/oauth2-proxy/README.md#updates). The issuer URL (`envs/prod/issuer.yaml`) must equal the hostname of the environment's Keycloak. The unit sets one argument of its own, `cookie-samesite: lax`, for the reasons in [`zigbee2mqtt-sso.md`](../../../../docs/identity/zigbee2mqtt-sso.md#how-the-proxy-route-behaves).
