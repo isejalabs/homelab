@@ -2,6 +2,8 @@
 # Renovate proposes new versions here; a merged update changes nothing until it is applied on fiona.
 services:
   zot:
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
@@ -10,9 +12,12 @@ services:
     ports:
       - "5000:5000"
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # root, because TrueNAS writes the private key readable by its owner (root) only. See README.md.
+    user: "0:0"
     volumes:
-      # <certificate>: name of the certificate in TrueNAS that covers the host name of the NAS
-      - /etc/certificates/<certificate>.crt:/etc/zot/tls/tls.crt:ro
-      - /etc/certificates/<certificate>.key:/etc/zot/tls/tls.key:ro
-      - /mnt/fiona2/gamma/srv/zot/config/config.json:/etc/zot/config.json:ro
-      - /mnt/fiona2/gamma/srv/zot/data:/var/lib/zot
+      - /etc/certificates/fiona_prod.crt:/etc/zot/tls/tls.crt:ro
+      - /etc/certificates/fiona_prod.key:/etc/zot/tls/tls.key:ro
+      - /mnt/natascha1/data/srv/zot/config/config.json:/etc/zot/config.json:ro
+      - /mnt/natascha1/data/srv/zot/cache:/var/lib/zot

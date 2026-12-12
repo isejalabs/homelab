@@ -32,7 +32,7 @@ Talos mirrors apply to containerd only. Flux's source-controller downloads OCI c
 
 ## Decision
 
-- One **zot** instance on the NAS `fiona`, installed as a TrueNAS custom app from [`truenas/zot/`](../../truenas/zot/README.md). The catalog of TrueNAS apps showed no zot app.
+- One **zot** instance on the NAS `fiona`, installed as a TrueNAS custom app from [`misc/truenas/zot/`](../../misc/truenas/zot/README.md). The catalog of TrueNAS apps showed no zot app.
 - It is a pull-through cache: it fetches on demand, serves TLS with the certificate of the NAS, and allows anonymous pull only.
 - The nodes of all environments use it through **Talos `RegistryMirrorConfig`** documents, one per upstream registry. The [fallback to the original registry](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/images-container-runtime/pull-through-cache) stays on, so the cache is never required for a pull. `dev` comes first.
 - **Flux sources stay on the original registries.** Charts are small, Flux cannot pick up changes while GitHub is down anyway, and a rewrite would replace an occasional registry outage by a dependency on one NAS. Revisit if registry outages or rate limits on charts start to hurt, and try the rewrite in `dev` first, as a per-environment build step so that `base/` keeps the original addresses for Renovate.
@@ -41,6 +41,7 @@ Talos mirrors apply to containerd only. Flux's source-controller downloads OCI c
 ## Consequences
 
 - Updates of zot are applied by hand ([ADR 0013](0013-repository-and-tool-boundaries.md): manual, documented settings for appliances). Git can be ahead of what runs.
+- zot runs as root on the NAS, with all capabilities dropped, because TrueNAS lets only root read the private key of its certificate.
 - The cache is trusted for pulls by tag: whoever controls it controls what the nodes run. Images pinned by digest are verified by containerd.
 - If `fiona` is down, pulls go to the original registries. How long a node waits before it does so is not documented and has to be measured.
 - Pulls that do not go through containerd are not covered, for example the Helm charts and OCI artifacts that Flux fetches (see above).
@@ -48,6 +49,6 @@ Talos mirrors apply to containerd only. Flux's source-controller downloads OCI c
 
 ## Open before this becomes current
 
-- zot runs on `fiona` and passes [its checks](../../truenas/zot/README.md#verify).
+- zot runs on `fiona` and passes [its checks](../../misc/truenas/zot/README.md#verify).
 - Talos mirror configuration in `dev`, including whether it applies without a reboot.
 - Measured in `dev`: the pull time of a large image with and without the cache, digest-pinned pulls, and pulls with the cache host powered off.

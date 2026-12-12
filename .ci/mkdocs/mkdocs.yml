@@ -260,7 +260,7 @@ nav:
     - Zigbee2MQTT: k8s/apps/home-automation/zigbee2mqtt/README.md
     - Zigbee2MQTT login: k8s/apps/home-automation/zigbee2mqtt-auth/README.md
   - Terragrunt envcommon: terragrunt/_envcommon/README.md
-  - zot image cache: truenas/zot/README.md
+  - zot image cache: misc/truenas/zot/README.md
   - Scripts:
     - Overview: scripts/README.md
     - CI validation: scripts/ci/README.md
