@@ -88,12 +88,12 @@ spec:
         passwordLogin:
           enabled: true
         # Enabled before the first upload: a later change needs the storage template migration job. The template is
-        # <storage label>/<year>/<year>-<month>-<day>/<file name> below the upload dataset, one storage label per
+        # <storage label>/<year>/<year>-<month>/<year>-<month>-<day>/<file name> below the upload dataset, one storage label per
         # person (set on each user, ADR 0018 rule 4).
         storageTemplate:
           enabled: true
           hashVerificationEnabled: true
-          template: "{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}"
+          template: "{{y}}/{{y}}-{{MM}}/{{y}}-{{MM}}-{{dd}}/{{filename}}"
 
     # Valkey is the one of the unit immich-db (service immich-valkey), not the chart's own (`valkey.enabled` stays
     # false). The chart's default REDIS_HOSTNAME is `<release>-valkey`, which is that service's name.
