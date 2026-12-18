@@ -16,3 +16,4 @@ jobs:
     - run: pip install -r scripts/ci/requirements.txt
     - run: scripts/ci/check-sorting.py
     - run: scripts/ci/check-yaml-anchors.py
+    - run: scripts/ci/check-namespace-pod-security.py
