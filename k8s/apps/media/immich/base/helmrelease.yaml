@@ -110,7 +110,7 @@ spec:
                 MACHINE_LEARNING_REQUEST_THREADS: "2"
               image:
                 repository: ghcr.io/immich-app/immich-machine-learning
-                tag: v3.4.2@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91
+                tag: v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
               resources:
                 limits:
                   cpu: 1500m
@@ -144,7 +144,7 @@ spec:
                       key: uri
               image:
                 repository: ghcr.io/immich-app/immich-server
-                tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+                tag: v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
               # The chart's 1 s probe timeout is too short for a server that reclaims page cache at its memory limit
               # (a timed-out liveness probe restarts the container): 5 s, same for all three probes.
               probes:
