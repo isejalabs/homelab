@@ -3,7 +3,7 @@
 # The CloudNativePG cluster `immich-db` (instances and the operator's initdb/join job pods): PostgreSQL only for the
 # Immich server, the dump and restore jobs and its own instances; the instance manager's status port (8000) only for
 # the operator and its own instances. The Secret `immich-db-app` is a superuser, which is why this matters.
-# On their own these policies change nothing (`enableDefaultDeny: false`) until the namespace opts in (ADR 0022).
+# On their own these policies change nothing (`enableDefaultDeny: false`); the namespace's `default-deny` makes them the whole list (ADR 0022).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

@@ -45,9 +45,9 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-    # the daily check for a new release (Immich setting `newVersionCheck`, on by default)
+    # the check for a new release at start and daily (Immich setting `newVersionCheck`, on by default)
     - toFQDNs:
-        - matchName: api.github.com
+        - matchName: version.immich.cloud
       toPorts:
         - ports:
             - port: "443"
