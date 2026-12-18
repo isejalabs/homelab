@@ -41,3 +41,11 @@ spec:
         runAsUser: 999
         seccompProfile:
           type: RuntimeDefault
+      # dev runs two replicas (envs/dev/deployment.yaml): keep them on different nodes when there are enough
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app: whoami
+          maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway

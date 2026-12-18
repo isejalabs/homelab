@@ -15,6 +15,8 @@
 
 Resolves names without a third-party resolver and validates DNSSEC, and sends the internal zone `iseja.net` to its real authoritative servers (a stub zone to the root nameserver LXCs, which are outside this repo). The `iseja.net` zone is exempt from validation. Details of the chain and of the probes that keep it independent of the internet: [`network.md`](../../../../docs/architecture/network.md#dns-adguard--unbound).
 
+`prod` and `qa` run two replicas, the other environments one. A topology spread over the nodes and a PodDisruptionBudget (`maxUnavailable: 1`, so a single replica does not block a drain) keep one resolver up during a node drain.
+
 ## Where it is used
 
 - **Used by**: [`adguard`](../adguard/README.md), which forwards `iseja.net` and the reverse zones to it.
