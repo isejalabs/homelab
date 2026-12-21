@@ -12,7 +12,7 @@ spec:
         kind: HelmRepository
         name: *name
         namespace: longhorn-system
-      version: "1.13.0"
+      version: "1.13.1"
   interval: 1h
   # The chart has no resources values for these containers (only longhornManager and longhornGlobalManager, set below), so
   # they are patched on the rendered objects. Live usage (dev/qa, 2026-12): driver deployer ~9Mi, UI ~2Mi, the image
