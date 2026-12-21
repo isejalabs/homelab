@@ -1,0 +1,54 @@
+name: "Vendored manifests drift"
+# Scheduled, online counterpart of the offline `vendor-manifests.sh check` in kustomize-build.yml (which blocks PRs). It never runs
+# on a pull request, so an upstream that re-publishes a file under an existing tag cannot block a merge: it opens, updates or
+# closes ONE tracking issue instead. See docs/architecture/kustomize.md.
+on:
+  schedule:
+  - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+jobs:
+  vendor-drift:
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    env:
+      ISSUE_TITLE: "ci: vendored manifests differ from upstream"
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      with:
+        working_directory: k8s
+        install_args: gum
+    # A difference (or a failed download) is reported through the issue below, not by failing the job, so the step keeps its output.
+    - id: drift
+      run: |
+        set +e
+        scripts/ci/vendor-manifests.sh drift > drift.log 2>&1
+        echo "code=$?" >> "$GITHUB_OUTPUT"
+        cat drift.log
+    - env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        CODE: ${{ steps.drift.outputs.code }}
+      run: |
+        run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        number=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number,title --jq "map(select(.title == \"$ISSUE_TITLE\"))[0].number // empty")
+        if [ "$CODE" = "0" ]; then
+          if [ -n "$number" ]; then
+            gh issue close "$number" --comment "All vendored manifests match upstream in [the latest scheduled run]($run_url)."
+          fi
+          exit 0
+        fi
+        {
+          echo "The scheduled drift check ([run]($run_url)) found vendored manifests that differ from the file at their upstream URL, or could not download one. Upstream probably re-published a tag. The check never blocks a pull request; refresh the files with \`scripts/ci/vendor-manifests.sh update\` in a PR. This issue is rewritten by each run and closed when everything matches again."
+          echo
+          echo '```'
+          grep -E 'ERROR' drift.log | sed -E 's/^[^ ]+ //'
+          echo '```'
+        } > issue-body.md
+        if [ -n "$number" ]; then
+          gh issue edit "$number" --body-file issue-body.md
+        else
+          gh issue create --title "$ISSUE_TITLE" --body-file issue-body.md
+        fi
