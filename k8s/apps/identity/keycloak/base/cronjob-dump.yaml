@@ -109,7 +109,7 @@ spec:
             - name: dump
               # overwritten with the Cluster's spec.imageName by the replacement in kustomization.yaml; this copy only
               # satisfies the schema and keeps Renovate's bump of cluster.yaml and of this line in one PR
-              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c3c5892ccc22ed7767e3ba27dedfe6befe460d4b2a8aaa4b0371c1041b2dc701
               command:
                 - /bin/sh
                 - -ec
