@@ -10,4 +10,4 @@ spec:
         - name: unbound
           # prod tracks its own image so Renovate can promote a version here only after it has
           # run in qa (base/) for a while -- see .github/renovate/staged-rollout.json5
-          image: docker.io/madnuttah/unbound:1.26.3-0-quic@sha256:3b3be8380d4d251ecd0ca7d97e2e49c890f78773ba3adab6ff5631b0e3db5eb1
+          image: docker.io/madnuttah/unbound:1.26.3-1-quic@sha256:beeeb7cfe5e9fc77fe152fd04bd5536c1665d5eaf70112e2a3eef5b4e62b7341
