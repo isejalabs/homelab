@@ -93,7 +93,7 @@ All four Ultimate sites (`prod_k8s`, `core`, `qa_k8s`, `dev_k8s`) report **`Lice
 | --- | --- | --- |
 | `prod_k8s` | 650 on 2026-11-11 (599 on 2026-10-29, 679 before 2026-10-21, 589 before 2026-10-28) | 100 (87% used, 25 below the WARN level of 675) |
 | `core` (stopped 2026-10-29) | 636 | 114 |
-| `qa_k8s` | 634 on 2026-12-26 after the [trim](#qa_k8s-above-the-limit-2026-12) (773 configured before it) | 116 (41 below the WARN level of 675) |
+| `qa_k8s` | 641 on 2026-12-26 after the [trim](#qa_k8s-above-the-limit-2026-12) (773 configured before it) | 109 (34 below the WARN level of 675) |
 | `dev_k8s` | 581 on 2026-11-11 | 169 |
 
 The Community site `prod` has no limit (`free` is stopped).
@@ -118,7 +118,7 @@ On 2026-12-26 `qa_k8s` had 773 configured services, and every activation that in
 - the 15 node services listed for `prod_k8s` above, on `qa-ctrl-02` and `qa-work-01` to `-03` (not `qa-work-04`, which `prod` does not monitor);
 - `Info` on all `cronjob_`, `daemonset_`, `deployment_`, `namespace_` and `statefulset_` hosts (a static text).
 
-The result was 85 hosts and 634 services. Node services monitored only in `prod` notify nowhere while notifications are off there ([#2158](https://github.com/isejalabs/homelab/issues/2158)); deleting the node rule brings them back (694 services).
+The result was 85 hosts and 634 services; with the `keycloak-db-dump` host, added the same day through the connection's [host filter](../../k8s/apps/monitoring/checkmk-agent/README.md#dynamic-host-management-enterprise-ed), 86 hosts and 641 services. Node services monitored only in `prod` notify nowhere while notifications are off there ([#2158](https://github.com/isejalabs/homelab/issues/2158)); deleting the node rule brings them back (60 services more).
 
 ## Ping-only hosts in `prod_k8s`
 
