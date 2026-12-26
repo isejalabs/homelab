@@ -27,6 +27,7 @@ Not exposed. In-cluster only, on the Service `onepassword-connect` in `external-
 ## Updates
 
 - **Chart**: tag and digest in [`base/ocirepository.yaml`](base/ocirepository.yaml). No special Renovate rule: the default flow of [`update-handling.md`](../../../../docs/operations/update-handling.md) applies.
+- **Images**: the chart version sets the image tag. The images come from Docker Hub (`docker.io/1password/*`, set in [`base/helmrelease.yaml`](base/helmrelease.yaml)) instead of the chart's `ghcr.io` default, because `1.8.5` was never pushed to `ghcr.io` ([1Password/connect#126](https://redirect.github.com/1Password/connect/issues/126)). After a chart update, check that the images of its `appVersion` exist in the registry in use.
 
 ## Operations
 
