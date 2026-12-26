@@ -36,6 +36,9 @@ spec:
     serviceMonitor:
       enabled: true
     webhook:
+      podDisruptionBudget:
+        enabled: true
+        maxUnavailable: 1
       replicaCount: 2
       resources:
         limits:
@@ -43,3 +46,8 @@ spec:
         requests:
           cpu: 10m
           memory: 128Mi
+      # The chart adds the webhook's selector labels as labelSelector
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway

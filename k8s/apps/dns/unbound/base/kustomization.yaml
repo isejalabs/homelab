@@ -9,6 +9,7 @@ components:
 resources:
   - ns.yaml
   - deployment.yaml
+  - pdb.yaml
   - svc.yaml
 configMapGenerator:
   - name: unbound-env
