@@ -1,0 +1,44 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The allows of Unbound in the namespace `unbound` (ADR 0022). On their own they change nothing
+# (`enableDefaultDeny: false`); once the namespace opts in to default deny they are the whole list.
+# Unbound is a recursive resolver: it asks the root and authoritative servers on the internet and the stub-zone servers
+# of `iseja.net` (`zones.d/unbound-iseja.conf`) on port 53, and nothing else (no DoT/DoH forwarding, no HTTPS at start).
+# Its probes run inside the container and are not policy-checked.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: unbound
+spec:
+  egress:
+    # recursion: roots, authoritative servers and the stub-zone servers (LAN addresses count as `world` as well)
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app: unbound
+  ingress:
+    # LAN clients on the LoadBalancer Services (`externalTrafficPolicy: Local` keeps their source address, so they
+    # arrive as `world`); the port is the container port behind the Service's port 53
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "5335"
+              protocol: ANY
+    # AdGuard's upstream queries for `iseja.net` and the reverse zones (`upstream_dns` in its AdGuardHome.yaml)
+    - fromEndpoints:
+        - matchLabels:
+            app: adguard
+            k8s:io.kubernetes.pod.namespace: adguard
+      toPorts:
+        - ports:
+            - port: "5335"
+              protocol: ANY

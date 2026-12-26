@@ -33,6 +33,10 @@ DNS on port 53 (TCP and UDP) at two fixed load balancer addresses per environmen
 
 The access control in [`base/config/conf.d/access-control.conf`](base/config/conf.d/access-control.conf) decides who may ask.
 
+## Network policy
+
+[`base/networkpolicy.yaml`](base/networkpolicy.yaml) holds Unbound's allows for default deny ([ADR 0022](../../../../docs/decisions/0022-network-policy-model.md), [#2555](https://github.com/isejalabs/homelab/issues/2555)): in from LAN clients (entity `world`, port 5335 behind the Services' port 53) and from the `adguard` pods, out to `world` on port 53 (roots, authoritative servers and the `iseja.net` stub-zone servers). Unbound does not use CoreDNS, so the DNS proxy rule of the `network-default-deny` component does not touch its queries. The allows are inert until the `unbound` namespace opts in.
+
 ## Updates
 
 - **Image**: `docker.io/madnuttah/unbound` with tag and digest in [`base/deployment.yaml`](base/deployment.yaml). Only the multi-arch `-quic` tags are allowed (the per-architecture tags crash on other nodes).
