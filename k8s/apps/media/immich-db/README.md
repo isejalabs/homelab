@@ -36,7 +36,7 @@ Not exposed. The database is reachable in-cluster only, through `immich-db-rw.im
 
 ## Network policy
 
-The allows for the namespace's [network policy](../../../../docs/architecture/network.md#network-policies) are in [`base/networkpolicy.yaml`](base/networkpolicy.yaml): PostgreSQL only for the Immich server, the dump and restore jobs and the instances themselves, the instance manager's port only for the CloudNativePG operator, Valkey only for the server, and the dump job to RustFS, GitHub and the heartbeat host. They are inert until the namespace opts in ([#2553](https://github.com/isejalabs/homelab/issues/2553)). A new job in this namespace that talks to the database or leaves the cluster needs a line there.
+The allows for the namespace's [network policy](../../../../docs/architecture/network.md#network-policies) are in [`base/networkpolicy.yaml`](base/networkpolicy.yaml): PostgreSQL only for the Immich server, the dump and restore jobs and the instances themselves, the instance manager's port only for the CloudNativePG operator, Valkey only for the server, and the dump job to RustFS, GitHub and the heartbeat host. The namespace is default deny: the [`network-default-deny`](../../../components/apps/network-default-deny/README.md) component is included in [`base/kustomization.yaml`](base/kustomization.yaml) ([#2553](https://github.com/isejalabs/homelab/issues/2553)). A new job in this namespace that talks to the database or leaves the cluster needs a line there.
 
 ## Updates
 
