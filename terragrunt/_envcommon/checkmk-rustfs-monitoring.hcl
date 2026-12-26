@@ -59,13 +59,16 @@ locals {
   rustfs_endpoint = can(regex("^https?://", local.secret_vars.rustfs.endpoint)) ? trimsuffix(local.secret_vars.rustfs.endpoint, "/") : "https://${trimsuffix(local.secret_vars.rustfs.endpoint, "/")}"
 
   # One identity per environment, named like the rustfs-bucket-reader unit names its user and the checkmk-password unit
-  # its Password Store entry, scoped to that environment's own buckets (the Longhorn bucket only where one exists).
+  # its Password Store entry, scoped to that environment's own buckets (the Longhorn and database dump buckets only
+  # where they exist).
   identities = { for env in local.identity_envs : env => {
     access_key  = "${env}-checkmk-monitoring"
     password_id = "${env}_checkmk_monitoring"
     buckets = concat(
       ["${env}-kopiur-backup"],
       contains(local.global_vars.locals.longhorn_backup_envs, env) ? ["${env}-longhorn-backup"] : [],
+      contains(local.global_vars.locals.immich_db_envs, env) ? ["${env}-immich-db"] : [],
+      contains(local.global_vars.locals.keycloak_db_envs, env) ? ["${env}-keycloak-db"] : [],
     )
   } }
 }

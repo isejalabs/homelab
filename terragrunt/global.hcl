@@ -12,4 +12,10 @@ locals {
   # "<env>-kopiur-backup" one (see the longhorn-core backup-target.yaml overlays). Used by the RustFS monitoring
   # identities and their Checkmk rules; scripts/tools/rustfs-verify-monitoring.sh mirrors it in shell.
   longhorn_backup_envs = ["dev", "prod", "qa", "rebuild"]
+
+  # Environments with a database dump bucket, i.e. a unit rustfs-immich-db ("<env>-immich-db") or
+  # rustfs-keycloak-db ("<env>-keycloak-db"). Add an environment together with its unit. Used and mirrored like
+  # longhorn_backup_envs above.
+  immich_db_envs   = ["dev", "qa", "rebuild"]
+  keycloak_db_envs = ["dev", "prod", "qa", "rebuild"]
 }
