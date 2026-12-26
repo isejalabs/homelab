@@ -46,7 +46,7 @@ In `dev` and `qa` (and in the `prod` overlay, which is not registered yet) peopl
 ## Updates
 
 - **Immich**: the tags of the two images in [`base/helmrelease.yaml`](base/helmrelease.yaml) (`immich-server` and `immich-machine-learning`, each with its digest). The chart does not follow every Immich release, so the image tags are set explicitly and Renovate tracks them separately from the chart, in one pull request because the two must run the same version ([`pin-versions.json5`](../../../../.github/renovate/pin-versions.json5)). The pull request is never auto-merged. **A new version goes to `qa` first and is the gate for `prod`** ([#2149](https://github.com/isejalabs/homelab/issues/2149)); take a database dump before it, see [`immich-database.md`](../../../../docs/backup/immich-database.md#upgrading).
-- **Chart**: the tag and digest of the `OCIRepository` in [`base/ocirepository.yaml`](base/ocirepository.yaml) (`0.13.4` at the time of writing). A chart bump can change the Deployments, so it is read in the pull request like any other.
+- **Chart**: the tag and digest of the `OCIRepository` in [`base/ocirepository.yaml`](base/ocirepository.yaml) (`0.14.0` at the time of writing). A chart bump can change the Deployments, so it is read in the pull request like any other.
 - **Export paths** are in [`envs/<env>/kustomization.yaml`](envs) and have to stay in step with the dataset names in [`immich-media-storage.md`](../../../../docs/operations/immich-media-storage.md#datasets). The `ENV` placeholder in `base/` is never applied; `dbg`, `head`, `poc` and `src` have no datasets and do not run the unit.
 
 ## Operations
