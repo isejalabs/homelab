@@ -66,6 +66,18 @@ Every leaf under `apps/<domain>/<app>` and `infra/<namespace>/<component>` follo
 
 A `_ns` folder (e.g. `infra/cert-manager/_ns`) is the exception: it only has a `base/` with the namespace manifest, no `envs/`/`flux/` of its own. Every group's `_ns/base` is pulled in as a resource by `infra/common/ns`, which is the one Flux Kustomization (`infra-ns`) that actually creates all infra namespaces.
 
+### Pod Security level of a namespace
+
+Every `Namespace` manifest sets its [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/) level with the three labels `pod-security.kubernetes.io/enforce`, `audit` and `warn`:
+
+| `enforce` | When | `audit`/`warn` |
+| --- | --- | --- |
+| `restricted` | every pod of the namespace meets the profile: chart defaults, own manifests and the pods operators create there (kopiur movers, CloudNativePG instances) | `restricted` |
+| `baseline` | the default when a workload does not meet `restricted` yet; a comment above the label names what blocks it | `restricted`, so the pods still report what is missing |
+| `privileged` | only with a stated reason (host access such as `hostPath`, `hostNetwork`, a privileged container), as a comment above the label | `privileged` |
+
+Without labels Talos applies its cluster default (enforce `baseline`, audit and warn `restricted`, `kube-system` exempt), so `baseline` changes nothing at runtime; it records the decision. The labels only act on pods created after the change: a running pod that violates a raised level keeps running until it is recreated. Before raising a level, list the violations with a server-side dry run, which changes nothing: `kubectl label --dry-run=server --overwrite ns <namespace> pod-security.kubernetes.io/enforce=restricted`. `scripts/ci/check-namespace-pod-security.py` (in the `check-sorting` workflow) fails when a `Namespace` has no valid `enforce` label or is `privileged` without a comment.
+
 ### README of an app/infra unit
 
 Every unit has a `README.md` next to its `base/` (so GitHub shows it when the folder link in [`workloads.md`](../docs/architecture/workloads.md) is opened). It is the front door for one workload: what it is, where to reach it, what to run. It does not repeat what a cross-cutting doc owns; it links there (see [Central or in the README](#central-or-in-the-readme)). Tracked in [#2098](https://github.com/isejalabs/homelab/issues/2098).
