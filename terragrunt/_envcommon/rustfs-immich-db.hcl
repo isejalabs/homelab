@@ -52,7 +52,7 @@ locals {
   # KOPIA_PASSWORD field is unused here.
   # Pinned to a tagged release rather than tracking main, so this module only picks up a new version
   # deliberately (bump the ref) instead of silently on every terraform-modules main commit.
-  base_source_url = "git::https://github.com/isejalabs/terraform-modules.git//modules/rustfs-kopiur-backup?ref=rustfs-kopiur-backup-v0.1.0"
+  base_source_url = "git::https://github.com/isejalabs/terraform-modules.git//modules/rustfs-kopiur-backup?ref=rustfs-kopiur-backup-v0.2.0"
 
   # Only the env differs per environment -- computed here so per-env units don't repeat it. The module
   # derives both the bucket/user/policy name and the 1Password item title from this plus its own
@@ -76,4 +76,8 @@ inputs = {
   name        = "immich-db"
 
   onepassword_vault_id = local.onepassword_vault_id
+
+  # The dump job keeps 14 dumps and prunes only after an upload, so the bucket must hold 15. A qa dump of the full
+  # library is about 1 GB (2026-12), and the module default of 10 GiB filled up.
+  quota = 30 * 1024 * 1024 * 1024 # 30 GiB
 }
