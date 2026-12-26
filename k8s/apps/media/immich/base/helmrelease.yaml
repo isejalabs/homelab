@@ -192,6 +192,12 @@ spec:
       # external libraries, read-only and at fixed paths for good: Immich stores the path of every asset, a moved
       # path is a deleted asset plus a new one (ADR 0018). Never set IMMICH_IGNORE_MOUNT_CHECK_ERRORS.
       persistence:
+        # /cache: data Immich can download again, on the node's local disk. A key of its own, because the chart mounts
+        # its /cache under `cache`, which is the NFS claim below.
+        app-cache:
+          globalMounts:
+            - path: /cache
+          type: emptyDir
         cache:
           advancedMounts:
             main:
