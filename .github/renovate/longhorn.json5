@@ -1,0 +1,22 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      description: "never automerge the Longhorn chart, patch releases included: an update cannot finish while a node with an old manager pod is powered off (#2716)",
+      matchDatasources: ["helm"],
+      matchPackageNames: ["longhorn"],
+      automerge: false,
+      addLabels: ["updateStrategy:manual"],
+      assignees: ["sebiklamar"],
+    },
+    {
+      description: "remind of the on-demand workers on the PRs that reach dev and qa (base/)",
+      matchDatasources: ["helm"],
+      matchPackageNames: ["longhorn"],
+      matchFileNames: ["k8s/infra/longhorn-system/longhorn-core/base/**"],
+      prBodyNotes: [
+        "## Before merging\n\n- [ ] The on-demand workers of `dev` and `qa` (`dev-work-04`, `qa-work-04`) are on and `Ready`, and stay on until every `longhorn-manager` pod runs the new image ([why](https://github.com/isejalabs/homelab/blob/main/docs/operations/node-lifecycle.md#a-longhorn-update-while-an-on-demand-worker-is-off))",
+      ],
+    },
+  ],
+}
