@@ -55,11 +55,13 @@ locals {
   # one Checkmk site), scoped to that environment's own buckets only.
   env = local.environment_vars.locals.env
 
-  # The module only references buckets by name, it doesn't manage them. Which environments have a Longhorn backup
-  # bucket besides the kopiur one is stated once in global.hcl.
+  # The module only references buckets by name, it doesn't manage them. Which environments have a Longhorn backup or
+  # database dump bucket besides the kopiur one is stated once in global.hcl.
   bucket_names = concat(
     ["${local.env}-kopiur-backup"],
     contains(local.global_vars.locals.longhorn_backup_envs, local.env) ? ["${local.env}-longhorn-backup"] : [],
+    contains(local.global_vars.locals.immich_db_envs, local.env) ? ["${local.env}-immich-db"] : [],
+    contains(local.global_vars.locals.keycloak_db_envs, local.env) ? ["${local.env}-keycloak-db"] : [],
   )
 
   # Named after consumer and environment; the module uses it verbatim as user, policy base and 1Password item title.

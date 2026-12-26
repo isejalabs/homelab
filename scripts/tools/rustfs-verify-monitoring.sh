@@ -93,13 +93,19 @@ read_field() {
     printf '%s' "${value}"
 }
 
-# Prints the environment's own buckets, one per line: always the kopiur backup bucket, plus the Longhorn backup
-# bucket for the environments that have a Longhorn S3 backup target. Mirrors `longhorn_envs` in
-# terragrunt/_envcommon/rustfs-bucket-reader.hcl -- keep the two in sync.
+# Prints the environment's own buckets, one per line: always the kopiur backup bucket, plus the Longhorn backup and
+# database dump buckets for the environments that have them. Mirrors `longhorn_backup_envs`, `immich_db_envs` and
+# `keycloak_db_envs` in terragrunt/global.hcl -- keep them in sync.
 own_buckets() {
     printf '%s-kopiur-backup\n' "${ENV}"
     case "${ENV}" in
         dev | prod | qa | rebuild) printf '%s-longhorn-backup\n' "${ENV}" ;;
+    esac
+    case "${ENV}" in
+        dev | qa | rebuild) printf '%s-immich-db\n' "${ENV}" ;;
+    esac
+    case "${ENV}" in
+        dev | prod | qa | rebuild) printf '%s-keycloak-db\n' "${ENV}" ;;
     esac
 }
 
