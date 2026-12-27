@@ -15,7 +15,8 @@ spec:
         reloader.stakater.com/auto: "true"
       api:
         httpPort: 80
-        imageRepository: ghcr.io/1password/connect-api
+        # Docker Hub: upstream did not publish 1.8.5 to ghcr.io (https://redirect.github.com/1Password/connect/issues/126)
+        imageRepository: docker.io/1password/connect-api
         # limit is the chart default; the chart requests 200m CPU and no memory, live usage (dev/qa, 2026-12) is ~2m and 11-18Mi
         resources:
           limits:
@@ -27,7 +28,8 @@ spec:
           enabled: true
       credentialsName: onepassword-connect-credentials-secret
       sync:
-        imageRepository: ghcr.io/1password/connect-sync
+        # Docker Hub for the same reason as connect-api
+        imageRepository: docker.io/1password/connect-sync
         # same size as connect-api; the chart sets none, live usage (dev/qa, 2026-12) is 8-12Mi
         resources:
           limits:
