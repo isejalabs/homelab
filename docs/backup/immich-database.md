@@ -148,7 +148,7 @@ The drill proves the procedure end to end and records how long it takes. Owner-c
 
 ### Immich
 
-An Immich release has a supported range for the database. Check it against the release you deploy: PostgreSQL `>= 14, < 20`, VectorChord `>= 0.3, < 2.0`, pgvector `>= 0.7, < 0.9` for v3.4.1 (from `docs/docs/administration/postgres-standalone.md` in the Immich source at that tag); the server refuses to start with an incompatible VectorChord. Test the release in `qa` before `prod` ([#2149](https://github.com/isejalabs/homelab/issues/2149)).
+An Immich release has a supported range for the database. Check it against the release you deploy: PostgreSQL `>= 14, < 20`, VectorChord `>= 0.4, < 2.0`, pgvector `>= 0.7, < 2.0` for v4.0.1 (from `docs/docs/administration/postgres-standalone.md` and `server/src/constants.ts` in the Immich source at that tag); the server refuses to start with an incompatible VectorChord. Test the release in `qa` before `prod` ([#2149](https://github.com/isejalabs/homelab/issues/2149)).
 
 ### PostgreSQL (minor and patch)
 
@@ -166,7 +166,7 @@ REINDEX INDEX clip_index;
 
 ### PostgreSQL major
 
-A major version is `pg_upgrade` territory and not a tag bump: Renovate does not propose it. The way that stays inside this unit's mechanisms is a dump and restore: take a dump, change `spec.imageName` to the new major on a **fresh** cluster (delete the cluster and its PVC in a non-`prod` environment first, or use a new environment), let Flux create it, then run the [restore](#restore). Immich supports PostgreSQL 14 to 19 for v3.4.1, so there is no urgency. CloudNativePG's in-place major upgrade is an alternative to be evaluated when it is needed; none is documented here yet.
+A major version is `pg_upgrade` territory and not a tag bump: Renovate does not propose it. The way that stays inside this unit's mechanisms is a dump and restore: take a dump, change `spec.imageName` to the new major on a **fresh** cluster (delete the cluster and its PVC in a non-`prod` environment first, or use a new environment), let Flux create it, then run the [restore](#restore). Immich supports PostgreSQL 14 to 19 for v4.0.1, so there is no urgency. CloudNativePG's in-place major upgrade is an alternative to be evaluated when it is needed; none is documented here yet.
 
 ## Why a dump and no WAL archiving
 
