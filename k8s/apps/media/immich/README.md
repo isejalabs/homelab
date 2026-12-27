@@ -132,6 +132,7 @@ How the pods use them (all in [`base/helmrelease.yaml`](base/helmrelease.yaml)):
 
 - The pods run as **UID `10004`** and **GID `20002`**, the `immich` account (central user management) and its group `fs.media-rw`. The NFS shares map every client to them (`all_squash`), so this only keeps what `ls` shows consistent. The images run as non-root without changes.
 - The upload volume is mounted at `/data` and the cache volume twice on top of it, with `subPath: thumbs` and `subPath: encoded-video`. The two external libraries are mounted with `readOnly: true` at `/external/library` and `/external/export`, and **never at another path later**: Immich stores the path of every asset, a moved path is a deleted asset plus a new one.
+- `/cache` of the server is a temporary volume on the node's local disk (`emptyDir`, key `app-cache`) for data Immich can download again ([v4 migration guide](https://immich.app/blog/v4-migration)). It is not the `immich-cache` claim, which holds thumbnails and encoded video and takes the chart's own key `cache`.
 - Immich writes a hidden `.immich` file into each of its folders and reports a missing mount; `IMMICH_IGNORE_MOUNT_CHECK_ERRORS` is not set and must not be.
 - The unit is not in `prod` yet: with [#2149](https://github.com/isejalabs/homelab/issues/2149) it moves from `qa-soaking` into `prod`'s own composition ([`envs/prod`](envs/prod/kustomization.yaml) already has the real paths).
 
