@@ -57,6 +57,10 @@ ImmichFrame reads the settings and key files only at its start. [Reloader](../..
 
 The image tag and digest are in [`base/helmrelease.yaml`](base/helmrelease.yaml), the chart in [`base/ocirepository.yaml`](base/ocirepository.yaml); Renovate tracks both ([`update-handling.md`](../../../../docs/operations/update-handling.md)). **ImmichFrame depends on the Immich version**: v1.0.40.0 needs Immich v3.3.0 or newer. Read the release notes before merging an update. Releases up to v1.0.38.0 could leak the API key on redirects ([GHSA-m92v-p4vc-5vh9](https://redirect.github.com/immichFrame/ImmichFrame/security/advisories/GHSA-m92v-p4vc-5vh9)), so never go back below v1.0.39.0. <!-- disclosure:allow, version numbers -->
 
+## Client caching
+
+ImmichFrame sends no `Cache-Control` header. The [`HTTPRoute`](base/http-route.yaml) sets `no-cache` on the page (`/`), so a client asks the server before reusing its copy. Without it, Fully Kiosk Browser kept the page of the previous version after an update and reloaded it over and over. A client that still holds a page cached before the header existed needs its cache cleared once: in Android, **Settings → Apps → Fully Kiosk Browser → Storage → Clear cache** (not **Clear storage**, which deletes the app's settings).
+
 ## Operations
 
 | Task | Doc |
