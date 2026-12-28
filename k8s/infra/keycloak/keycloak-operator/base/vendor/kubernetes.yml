@@ -6,7 +6,7 @@ metadata:
     app.quarkus.io/quarkus-version: 3.40.2
     app.quarkus.io/commit-id: 25276dfef2cd63ca74882346ba44a4d90cf31488
     app.quarkus.io/vcs-uri: https://github.com/keycloak/keycloak.git
-    app.quarkus.io/build-timestamp: 2026-12-21 - 08:37:29 +0000
+    app.quarkus.io/build-timestamp: 2026-12-23 - 12:01:07 +0000
   labels:
     app.kubernetes.io/name: keycloak-operator
     app.kubernetes.io/version: 26.8.4
@@ -329,7 +329,7 @@ metadata:
     app.quarkus.io/quarkus-version: 3.40.2
     app.quarkus.io/commit-id: 25276dfef2cd63ca74882346ba44a4d90cf31488
     app.quarkus.io/vcs-uri: https://github.com/keycloak/keycloak.git
-    app.quarkus.io/build-timestamp: 2026-12-21 - 08:37:29 +0000
+    app.quarkus.io/build-timestamp: 2026-12-23 - 12:01:07 +0000
   labels:
     app.kubernetes.io/name: keycloak-operator
     app.kubernetes.io/version: 26.8.4
@@ -352,7 +352,7 @@ metadata:
     app.quarkus.io/quarkus-version: 3.40.2
     app.quarkus.io/commit-id: 25276dfef2cd63ca74882346ba44a4d90cf31488
     app.quarkus.io/vcs-uri: https://github.com/keycloak/keycloak.git
-    app.quarkus.io/build-timestamp: 2026-12-21 - 08:37:29 +0000
+    app.quarkus.io/build-timestamp: 2026-12-23 - 12:01:07 +0000
   labels:
     app.kubernetes.io/name: keycloak-operator
     app.kubernetes.io/version: 26.8.4
@@ -369,11 +369,11 @@ spec:
         app.quarkus.io/quarkus-version: 3.40.2
         app.quarkus.io/commit-id: 25276dfef2cd63ca74882346ba44a4d90cf31488
         app.quarkus.io/vcs-uri: https://github.com/keycloak/keycloak.git
-        app.quarkus.io/build-timestamp: 2026-12-21 - 08:37:29 +0000
+        app.quarkus.io/build-timestamp: 2026-12-23 - 12:01:07 +0000
       labels:
         app.kubernetes.io/managed-by: quarkus
-        app.kubernetes.io/name: keycloak-operator
         app.kubernetes.io/version: 26.8.4
+        app.kubernetes.io/name: keycloak-operator
     spec:
       containers:
         - env:
