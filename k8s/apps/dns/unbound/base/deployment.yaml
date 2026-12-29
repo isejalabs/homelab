@@ -19,7 +19,7 @@ spec:
           envFrom:
             - configMapRef:
                 name: unbound-env
-          image: docker.io/madnuttah/unbound:1.26.3-1-quic@sha256:beeeb7cfe5e9fc77fe152fd04bd5536c1665d5eaf70112e2a3eef5b4e62b7341
+          image: docker.io/madnuttah/unbound:1.26.3-2-quic@sha256:5612f00fb10b5e868ffe2a5ddd7dacb4847482fddbd3129b4f0791c612c67a3c
           # restart only helps if unbound itself is stuck: the extended healthcheck queries
           # EXTENDED_HEALTHCHECK_DOMAIN (a name unbound answers locally, see kustomization.yaml),
           # so the probes never depend on the internet; generous timing so a slow answer does not kill the pod
