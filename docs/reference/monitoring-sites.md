@@ -93,7 +93,7 @@ All four Ultimate sites (`prod_k8s`, `core`, `qa_k8s`, `dev_k8s`) report **`Lice
 | --- | --- | --- |
 | `prod_k8s` | 650 on 2026-11-11 (599 on 2026-10-29, 679 before 2026-10-21, 589 before 2026-10-28) | 100 (87% used, 25 below the WARN level of 675) |
 | `core` (stopped 2026-10-29) | 636 | 114 |
-| `qa_k8s` | 665 on 2026-11-11 (616 on 2026-10-20) | 85 (10 below the WARN level of 675) |
+| `qa_k8s` | 641 on 2026-12-26 after the [trim](#qa_k8s-above-the-limit-2026-12) (773 configured before it) | 109 (34 below the WARN level of 675) |
 | `dev_k8s` | 581 on 2026-11-11 | 169 |
 
 The Community site `prod` has no limit (`free` is stopped).
@@ -101,6 +101,24 @@ The Community site `prod` has no limit (`free` is stopped).
 On 2026-10-21 (22:26 to 22:39 CEST) the rule "Disabled services" (rule set `ignored_services`, folder Main, rule id `e1473dd0-5026-47e0-ab74-d906e9187ad7`) was created in `prod_k8s` for the six Kubernetes node hosts (`prod-ctrl-01` to `-03`, `prod-work-01` to `-03`, all `.home.iseja.net`) and the 15 services `CPU load`, `CPU resources`, `CPU utilization`, `Condition`, `Containers`, `Disk IO SUMMARY`, `Filesystem /`, `Info`, `Kernel Performance`, `Kubelet`, `Memory`, `Memory resources`, `Number of threads`, `Pod resources` and `Uptime` (each anchored with `$`). The same services are monitored on the same hosts in `prod` from the same piggyback source. The services of `prod_k8s` went from 679 to 589; each node keeps `Check_MK`, `Check_MK Agent`, `Check_MK Discovery` and `Check_MK HW/SW Inventory`. The services show under "Disabled services" in the host's service list; to undo, delete the rule and activate.
 
 On the same day (22:44 CEST) the rule "Checkmk site performance and settings" (rule set `checkgroup_parameters:livestatus_status`, created in the central site `prod`, rule id `d9e78913-e40a-42c3-8761-667f5d67aeac`) was added with "Levels services" **warning at or above 675 and critical at or above 713** (90% and 95% of 750) for the monitoring sites `prod_k8s`, `qa_k8s` and `dev_k8s` (`core` was removed from it on 2026-10-29 when the site was stopped). It applies to the existing services `OMD <site> performance` of `monitoring1` and `monitoring2` in `prod`, which check every 5 minutes and show the service count as the metric `monitored_services`. Verified with `cmk -D`: the effective parameters of those four services (while `core` was still in the rule) contained `levels_services: (675, 713)`, `prod` and `free` have none. A real WARN has not been triggered.
+
+### `qa_k8s` above the limit (2026-12)
+
+On 2026-12-26 `qa_k8s` had 773 configured services, and every activation that included all hosts failed with `Trial period ended: 'Activate changes' is blocked` ([#2708](https://github.com/isejalabs/homelab/issues/2708)). The core kept an older configuration (53 hosts, 489 services) without 32 configured hosts, among them the `immich-db-dump` CronJob, whose failed runs therefore raised no alert.
+
+**The block is easy to miss:**
+
+- The dynamic host log (`var/log/dcd.log`) reports `Activate changes ... finished` for a failed activation.
+- The levels on `OMD <site> performance` read the running core, not the pending configuration, so they stay OK while activation is blocked.
+
+**How to check:** compare `cmk --list-hosts` with `lq "GET hosts"` (as the site user), or read `_state` in `var/check_mk/wato/activation/site_<site>.mk`.
+
+**Fix (2026-12-26):** two "Disabled services" rules in `qa_k8s`, added to `rules.mk` and activated with `cmk -O` (so neither is in the audit log):
+
+- the 15 node services listed for `prod_k8s` above, on `qa-ctrl-02` and `qa-work-01` to `-03` (not `qa-work-04`, which `prod` does not monitor);
+- `Info` on all `cronjob_`, `daemonset_`, `deployment_`, `namespace_` and `statefulset_` hosts (a static text).
+
+The result was 85 hosts and 634 services; with the `keycloak-db-dump` host, added the same day through the connection's [host filter](../../k8s/apps/monitoring/checkmk-agent/README.md#dynamic-host-management-enterprise-ed), 86 hosts and 641 services. Node services monitored only in `prod` notify nowhere while notifications are off there ([#2158](https://github.com/isejalabs/homelab/issues/2158)); deleting the node rule brings them back (60 services more).
 
 ## Ping-only hosts in `prod_k8s`
 
