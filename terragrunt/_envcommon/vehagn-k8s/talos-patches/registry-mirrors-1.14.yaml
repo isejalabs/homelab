@@ -1,0 +1,54 @@
+# Pull images through the zot cache on fiona (misc/truenas/zot/README.md, ADR 0021): one mirror per upstream registry in
+# misc/truenas/zot/config.json, keep both lists in step. zot stores each registry below its own name, so the endpoint
+# path is /v2/<registry>; overridePath stops containerd from appending its own /v2. Fallback to the original registry
+# stays on (skipFallback is not set), so a pull never depends on the cache.
+#
+# For all nodes, control plane and worker. Talos 1.14+ only (RegistryMirrorConfig document).
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: docker.io
+endpoints:
+  - url: https://fiona.home.iseja.net:5000/v2/docker.io
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: factory.talos.dev
+endpoints:
+  - url: https://fiona.home.iseja.net:5000/v2/factory.talos.dev
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: ghcr.io
+endpoints:
+  - url: https://fiona.home.iseja.net:5000/v2/ghcr.io
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: lscr.io
+endpoints:
+  - url: https://fiona.home.iseja.net:5000/v2/lscr.io
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: public.ecr.aws
+endpoints:
+  - url: https://fiona.home.iseja.net:5000/v2/public.ecr.aws
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: quay.io
+endpoints:
+  - url: https://fiona.home.iseja.net:5000/v2/quay.io
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: registry.k8s.io
+endpoints:
+  - url: https://fiona.home.iseja.net:5000/v2/registry.k8s.io
+    overridePath: true

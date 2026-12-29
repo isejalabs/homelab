@@ -218,6 +218,10 @@ inputs = {
 
   talos_config_patches = [
     {
+      path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/registry-mirrors-1.14.yaml"
+      machine_type = "all"
+    },
+    {
       path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/kube-apiserver-gc-1.14.yaml"
       machine_type = "controlplane"
     },
