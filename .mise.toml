@@ -25,7 +25,7 @@ sops = "3.13.3"
 pre-commit = "4.7.0"
 
 # CI docs link-check (docs-link-check.yml)
-lychee = "0.25.0"
+lychee = "0.24.2"
 
 [settings]
 lockfile = true
