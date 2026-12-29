@@ -66,7 +66,20 @@ Every environment's `vehagn-k8s/terragrunt.hcl` already has this flag present-bu
    > Check afterwards that the recreated pods are `Running` on another node. This is not an eviction gap for the pods that matter: the Longhorn CSI sidecars only serve attach and provision calls.
 
    > [!NOTE]
-   > **The `instance-manager` pod's own PodDisruptionBudget can also show `0` allowed disruptions** and refuse eviction indefinitely (observed on `prod`'s `work-01` and `work-02`, 2026-12-06; not seen during the `dev`/`qa` rollout). This is expected and not a reason to stop: `instance-manager` is one-per-node by Longhorn's own design and has nowhere else to reschedule to, so the VM's hard destroy kills it the same way regardless of whether `drain` managed to evict it first — the real safety check is still [step 4](#1-talos-os-upgrade) below (that node's Longhorn volumes return to `Healthy` before moving to the next node), not a clean `drain` exit code. Proceed once every other, real workload pod has moved off.
+   > **`drain` can also be refused forever on the Longhorn `instance-manager` pod** (`Cannot evict pod as it would violate the pod's disruption budget`; `prod`, 2026-12-06 and 2026-12-12). Longhorn keeps that pod's PodDisruptionBudget at `0` allowed disruptions while a volume is still attached to the node. Its `longhorn-manager` log names the engines in the way (`<volume>-e-0`):
+   >
+   > ```sh
+   > kubectl -n longhorn-system logs -l app=longhorn-manager -c longhorn-manager --since=5m --tail=-1 | grep 'PDB is blocked'
+   > kubectl -n longhorn-system get volumeattachments.longhorn.io <volume> -o jsonpath='{.spec.attachmentTickets}{"\n"}'   # who holds it
+   > ```
+   >
+   > A workload still running on the node is one holder: wait for the drain to move it. A `snapshot-controller` ticket can stay after its pod is gone, even when the snapshot it names no longer exists (seen with `zigbee2mqtt` on 2026-12-12), so waiting may not help. You can then stop `drain` (`Ctrl-C`, the node stays cordoned) and go on with the upgrade or reboot, once all of this holds:
+   >
+   > - only DaemonSet pods and `instance-manager` are left on the node,
+   > - every attached volume is `healthy` (`kubectl -n longhorn-system get volumes.longhorn.io`),
+   > - each of them with a replica on this node also has one running on another node (`kubectl -n longhorn-system get replicas.longhorn.io`).
+   >
+   > A pod pinned to the node with a `nodeSelector` (`zigbee2mqtt` in `prod`) stays `Pending` until you uncordon the node, so keep that time short. The real safety check remains that the volumes return to `healthy` before the next node (step 4 below).
 
    For a **control-plane node in an environment with more than one control plane**, also have it leave `etcd` cleanly before its VM is destroyed:
 
@@ -356,7 +369,7 @@ Roll it out one node at a time instead:
 Two things seen on `prod`:
 
 - A pod pinned to the node with a `nodeSelector` (here `zigbee2mqtt`) is down from the drain until the node is back. Check for such pods before the drain (`kubectl get pod <pod> -o jsonpath='{.spec.nodeSelector}'`) and keep the time between drain and power cycle short.
-- The drain can time out on the Longhorn `instance-manager` pod while Longhorn's snapshot controller still holds a volume attached on the node (`attachmentTickets` of `volumeattachments.longhorn.io`). On `prod-work-01` the VM was power-cycled with that pod left, after checking that all attached volumes were `healthy` with a replica on another node.
+- The drain can be refused on the Longhorn `instance-manager` pod, see the note under [Talos OS upgrade](#1-talos-os-upgrade), step 2. On `prod-work-01` the VM was power-cycled with that pod left, after the checks listed there.
 
 **Check:** `talosctl get volumestatus u-longhorn` shows the new size, `nodes.longhorn.io` reports the new `storageMaximum` and the disk `Schedulable`, and the volumes are `healthy` again (up to 15 minutes per worker in `qa`).
 
