@@ -41,7 +41,7 @@ Talos mirrors apply to containerd only. Flux's source-controller downloads OCI c
 ## Consequences
 
 - Updates of zot are applied by hand ([ADR 0013](0013-repository-and-tool-boundaries.md): manual, documented settings for appliances). Git can be ahead of what runs.
-- zot runs as root on the NAS, with all capabilities dropped, because TrueNAS lets only root read the private key of its certificate.
+- TrueNAS lets only root read the private key of its certificate. zot runs as the `apps` user, so a script that runs as root copies the certificate and key to a folder zot can read, at boot and daily. Running zot as root and changing the owner of the TrueNAS files were rejected: the first gives the service more than it needs, the second is undone when TrueNAS writes the files again.
 - The cache is trusted for pulls by tag: whoever controls it controls what the nodes run. Images pinned by digest are verified by containerd.
 - If `fiona` is down, pulls go to the original registries. How long a node waits before it does so is not documented and has to be measured.
 - Pulls that do not go through containerd are not covered, for example the Helm charts and OCI artifacts that Flux fetches (see above).

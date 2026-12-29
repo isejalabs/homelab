@@ -22,6 +22,7 @@ A pull-through cache for container images, shared by the Kubernetes clusters of 
 | --- | --- |
 | [`compose.yaml`](compose.yaml) | The container, with the pinned image |
 | [`config.json`](config.json) | zot: the cached registries, access, cleanup |
+| [`sync-cert.sh`](sync-cert.sh) | Copies the certificate and key to where zot can read them |
 
 Git holds the wanted state. TrueNAS does not read it from here: every change is copied to `fiona` by hand.
 
@@ -35,59 +36,77 @@ Git holds the wanted state. TrueNAS does not read it from here: every change is 
 
 ## Users and file permissions
 
-zot runs as **UID `0`, GID `0`** (`user: "0:0"` in [`compose.yaml`](compose.yaml)). The reason is the private key: TrueNAS writes `/etc/certificates/fiona_prod.key` with mode `0400` and owner `root` ([middleware source](https://github.com/truenas/middleware/blob/master/src/middlewared/middlewared/etc_files/generate_ssl_certs.py)), and writes it again when the certificates change, so another user such as `apps` (`568`) cannot read it and a changed mode does not last. To make up for it, the container has all Linux capabilities dropped and cannot gain new privileges. *Verify* that zot starts like this.
+zot runs as **UID `568`, GID `568`** (`apps`, `user: "568:568"` in [`compose.yaml`](compose.yaml)), with all Linux capabilities dropped and no way to gain new privileges.
+
+It cannot read the certificate of TrueNAS directly: `/etc/certificates/fiona_prod.key` has mode `0400` and owner `root`, and TrueNAS writes the files again when the certificates change ([middleware source](https://github.com/truenas/middleware/blob/master/src/middlewared/middlewared/etc_files/generate_ssl_certs.py)), which would undo a changed owner. So [`sync-cert.sh`](sync-cert.sh) runs as `root`, at boot and daily, and copies both files into the dataset for the group `568`. The files of TrueNAS stay as they are. zot notices the new copy and serves it without a restart ([zot source](https://github.com/project-zot/zot/blob/v2.1.24/pkg/api/tls_config_watcher.go)).
+
+Every TrueNAS app that runs as `568` shares this identity, but sees the copy only if the folder is mounted into it.
 
 | Path | Owner (UID:GID) | Mode | Access in the container |
 | --- | --- | --- | --- |
-| `/etc/certificates/fiona_prod.crt` | `0:0`, set by TrueNAS | set by TrueNAS | read-only mount |
-| `/etc/certificates/fiona_prod.key` | `0:0`, set by TrueNAS | `0400`, set by TrueNAS | read-only mount |
-| `/mnt/natascha1/data/srv/zot` | `0:0` | `0755` | not mounted |
-| `/mnt/natascha1/data/srv/zot/config` | `0:0` | `0755` | not mounted |
-| `/mnt/natascha1/data/srv/zot/config/config.json` | `0:0` | `0644` | read-only mount |
-| `/mnt/natascha1/data/srv/zot/cache` | `0:0` | `0750` | read-write mount |
+| `/mnt/natascha1/gamma/srv/zot` | `0:0` | `0755` | not mounted |
+| `/mnt/natascha1/gamma/srv/zot/bin/sync-cert.sh` | `0:0` | `0755` | not mounted |
+| `/mnt/natascha1/gamma/srv/zot/config` | `0:0` | `0755` | not mounted |
+| `/mnt/natascha1/gamma/srv/zot/config/config.json` | `0:0` | `0644` | read-only mount |
+| `/mnt/natascha1/gamma/srv/zot/tls` | `0:568` | `0750` | read-only mount |
+| `/mnt/natascha1/gamma/srv/zot/tls/tls.crt`, `tls.key` | `0:568` | `0440` | read-only mount |
+| `/mnt/natascha1/gamma/srv/zot/cache` | `568:568` | `0750` | read-write mount |
+
+The script and the folders above it must stay writable by `root` only, because the script runs as `root`.
 
 ## Install
 
-1. Create the dataset `natascha1/data/srv/zot` with a `refquota` of 50 GiB. Use `refquota`, not `quota`: the dataset lies inside `natascha1/data`, whose snapshot tasks are recursive, and the snapshots must not use up the space of the cache.
-2. In a shell on `fiona`, create the two folders:
+1. Create the dataset `natascha1/gamma/srv/zot` with the share type **Generic** and a `refquota` of 50 GiB.
+2. In a shell on `fiona`, create the folders:
 
    ```bash
-   mkdir -p /mnt/natascha1/data/srv/zot/config /mnt/natascha1/data/srv/zot/cache
+   mkdir -p /mnt/natascha1/gamma/srv/zot/bin /mnt/natascha1/gamma/srv/zot/config /mnt/natascha1/gamma/srv/zot/cache
    ```
 
-3. Copy [`config.json`](config.json) to `/mnt/natascha1/data/srv/zot/config/config.json`.
+3. Copy [`config.json`](config.json) to `/mnt/natascha1/gamma/srv/zot/config/config.json` and [`sync-cert.sh`](sync-cert.sh) to `/mnt/natascha1/gamma/srv/zot/bin/sync-cert.sh`.
 4. Set owner and mode:
 
    ```bash
-   chown -R 0:0 /mnt/natascha1/data/srv/zot
+   chown -R 0:0 /mnt/natascha1/gamma/srv/zot
    ```
 
    ```bash
-   chmod 0755 /mnt/natascha1/data/srv/zot /mnt/natascha1/data/srv/zot/config
+   chmod 0755 /mnt/natascha1/gamma/srv/zot /mnt/natascha1/gamma/srv/zot/bin /mnt/natascha1/gamma/srv/zot/bin/sync-cert.sh /mnt/natascha1/gamma/srv/zot/config
    ```
 
    ```bash
-   chmod 0644 /mnt/natascha1/data/srv/zot/config/config.json
+   chmod 0644 /mnt/natascha1/gamma/srv/zot/config/config.json
    ```
 
    ```bash
-   chmod 0750 /mnt/natascha1/data/srv/zot/cache
+   chown 568:568 /mnt/natascha1/gamma/srv/zot/cache
    ```
-
-5. Check that the certificate files are there, with the owner and mode of the [table above](#users-and-file-permissions):
 
    ```bash
-   ls -ln /etc/certificates/fiona_prod.crt /etc/certificates/fiona_prod.key
+   chmod 0750 /mnt/natascha1/gamma/srv/zot/cache
    ```
 
-6. In the TrueNAS UI open **Apps**, **Discover Apps**, the ⋮ menu next to **Custom App**, then **Install via YAML** ([TrueNAS documentation](https://www.truenas.com/docs/scale/25.10/scaleuireference/apps/installcustomappscreens/)). Name the app `zot` and paste [`compose.yaml`](compose.yaml).
-7. Allow the node VLAN to reach `fiona` on TCP port 5000 in the firewall.
+5. Make the first copy of the certificate and check it against the [table above](#users-and-file-permissions):
 
-zot reads the certificate at startup. *Verify* after the first renewal that the new certificate is served; restart the app if it is not.
+   ```bash
+   sh /mnt/natascha1/gamma/srv/zot/bin/sync-cert.sh
+   ```
+
+   ```bash
+   ls -ln /mnt/natascha1/gamma/srv/zot/tls
+   ```
+
+6. In the TrueNAS UI open **System**, **Advanced Settings** and add both, running `sh /mnt/natascha1/gamma/srv/zot/bin/sync-cert.sh` as `root`:
+   - an **Init/Shutdown Script** of type command, run at **Post Init**;
+   - a **Cron Job**, daily.
+7. Open **Apps**, **Discover Apps**, the ⋮ menu next to **Custom App**, then **Install via YAML** ([TrueNAS documentation](https://www.truenas.com/docs/scale/25.10/scaleuireference/apps/installcustomappscreens/)). Name the app `zot` and paste [`compose.yaml`](compose.yaml).
+8. Allow the node VLAN to reach `fiona` on TCP port 5000 in the firewall.
+
+*Verify* after the first renewal of the certificate that port 5000 serves the new one, and restart the app if it does not.
 
 ## Backup and snapshots
 
-The cache holds only copies of public images and needs neither. The dataset is inside `natascha1/data`, which [`borgmatic` backs up](../../../docs/operations/immich-media-storage.md#borgbackup): the image folder is named `cache` so that the shared exclude `**/cache/` leaves it out. *Verify* after the next restart of the `borgmatic` app that the folder is not in a new archive. The recursive snapshot tasks of `natascha1/data` do include the dataset, so images that zot deletes keep their space until the snapshots expire.
+The cache holds only copies of public images and needs neither. [`borgmatic`](../../../docs/operations/immich-media-storage.md#borgbackup) does not mount `natascha1/gamma`, so nothing there is backed up. Do not add a snapshot task for the dataset: it would keep deleted images, and copies of the private key. *Verify* that no recursive task of a parent dataset includes it.
 
 ## Verify
 
@@ -114,9 +133,9 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://fiona.home.iseja.net:50
 ## Update
 
 1. Merge the Renovate pull request (it is not merged automatically).
-2. In the TrueNAS UI edit the `zot` app and paste the new `image:` line. For a changed `config.json`, copy the file again and restart the app.
+2. In the TrueNAS UI edit the `zot` app and paste the new `image:` line. For a changed `config.json` or `sync-cert.sh`, copy the file again; restart the app after a changed `config.json`.
 3. Run [Verify](#verify).
 
 ## Remove
 
-Delete the app in the TrueNAS UI and the dataset `natascha1/data/srv/zot`. Nodes with a mirror entry fall back to the original registry; remove the entries as well.
+Delete the app in the TrueNAS UI, the Init/Shutdown Script and the Cron Job, and the dataset `natascha1/gamma/srv/zot`. Nodes with a mirror entry fall back to the original registry; remove the entries as well.
