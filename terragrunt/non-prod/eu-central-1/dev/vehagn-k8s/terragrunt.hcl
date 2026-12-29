@@ -218,7 +218,7 @@ inputs = {
 
   talos_config_patches = [
     {
-      path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/kube-apiserver-gomemlimit-1.14.yaml"
+      path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/kube-apiserver-gc-1.14.yaml"
       machine_type = "controlplane"
     },
     {
