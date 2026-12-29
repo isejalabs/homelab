@@ -1,0 +1,19 @@
+# Memory settings for the Go runtime of kube-apiserver.
+#
+# GOGC=50 (default 100) lets the heap grow by half of the live data between two collections instead of doubling it. That lowers
+# the peak memory and roughly doubles the number of collections. Unlike a fixed GOMEMLIMIT the target follows the live data, so
+# it cannot force the collector to run without pause once the apiserver has grown.
+#
+# memprofilerate=0 turns off Go's memory profiling, whose data grows with the apiserver's uptime (about 190 MiB after nine days).
+# The heap and allocation profiles are not reachable anyway with --profiling=false. Check after applying:
+# go_memory_classes_profiling_buckets_bytes on /metrics stays near zero.
+#
+# GOMEMLIMIT=1280MiB was used before and left the apiserver collecting almost continuously once the memory that cannot be
+# freed reached the limit. See https://github.com/isejalabs/homelab/issues/2216 for the measurements.
+#
+# Talos 1.14+ document (KubeAPIServerConfig); not available as cluster.apiServer.env on older Talos versions.
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+env:
+  GODEBUG: memprofilerate=0
+  GOGC: "50"
