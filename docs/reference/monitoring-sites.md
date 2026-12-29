@@ -117,7 +117,7 @@ On 2026-12-26 `qa_k8s` had 773 configured services, and every activation that in
 
 - The file holds the result of the last activation through the GUI or the REST API, including those of the dynamic host connection. `cmk -O` does not write it, so after a fix on the command line the failure stays reported until the next such activation succeeds.
 - Not covered: a service count that grows above the limit through automatic rediscovery alone is reported only at the next activation.
-- Verified on 2026-12-26: the script's tests, and successful pings and cron runs on all four sites. The `/fail` ping was not exercised on a live site. That a failed activation writes `error` was read from the Checkmk 2.5.0p15 source (`cmk/gui/watolib/activate_changes.py`), not reproduced.
+- Verified on 2026-12-26: the script's tests, and successful pings and cron runs on all four sites. A test `/fail` ping for `qa_k8s` on 2026-12-29 reached the owner. That a failed activation writes `error` was read from the Checkmk 2.5.0p15 source (`cmk/gui/watolib/activate_changes.py`), not reproduced.
 
 **Looked for first** (2026-12-26): in the Checkmk 2.5.0p15 code only the GUI and the REST API read the activation state, and the levels of `OMD <site> performance` read the running core. Web searches (activation status checks, plugins on GitHub, the forum, service-limit monitoring) found no published plugin. Comparing configured hosts with the core was not used: it misses a block with no new host and reports pending changes that are not activated yet.
 
