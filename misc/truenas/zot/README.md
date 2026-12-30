@@ -13,8 +13,8 @@ A pull-through cache for container images, shared by the Kubernetes clusters of 
 | Steps | [Install](#install), [update](#update) |
 | Verify | [Verify](#verify) |
 | Rollback | [Remove](#remove) |
-| State | Not installed yet. No node uses the cache yet |
-| Last exercised | Not exercised yet. The configuration was written from the zot documentation and source and has never been started; anything marked *verify* has to be confirmed on `fiona` |
+| State | Installed on `fiona`. The nodes of `dev` use it ([Nodes](#nodes)); the other environments do not yet |
+| Last exercised | 2026-12-30: tag and digest pulls from `dev` through the cache. Not exercised: a certificate renewal, update and removal; anything marked *verify* is still to be confirmed |
 
 ## Files
 
@@ -103,6 +103,25 @@ The script and the folders above it must stay writable by `root` only, because t
 8. Allow the node VLAN to reach `fiona` on TCP port 5000 in the firewall.
 
 *Verify* after the first renewal of the certificate that port 5000 serves the new one, and restart the app if it does not.
+
+## Nodes
+
+The nodes use the cache through the Talos patch [`registry-mirrors-1.14.yaml`](../../../terragrunt/_envcommon/vehagn-k8s/talos-patches/registry-mirrors-1.14.yaml): one [`RegistryMirrorConfig`](https://docs.siderolabs.com/talos/v1.14/reference/configuration/cri/registrymirrorconfig) per registry of [`config.json`](config.json), with the fallback to the original registry on. The endpoint of a registry is `https://fiona.home.iseja.net:5000/v2/<registry>` with `overridePath: true`, so that containerd does not put its own `/v2` in front of the registry name.
+
+To add an environment (Talos 1.14 or later), add the patch to `talos_config_patches` of its `vehagn-k8s` unit, for all nodes:
+
+```hcl
+{
+  path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/registry-mirrors-1.14.yaml"
+  machine_type = "all"
+}
+```
+
+Then plan and apply the unit. Talos applies the change without a reboot. To check a node, this lists one folder per mirrored registry:
+
+```bash
+talosctl -n <node-ip> ls /etc/cri/conf.d/hosts
+```
 
 ## Backup and snapshots
 

@@ -49,6 +49,19 @@ Talos mirrors apply to containerd only. Flux's source-controller downloads OCI c
 
 ## Open before this becomes current
 
-- zot runs on `fiona` and passes [its checks](../../misc/truenas/zot/README.md#verify).
-- Talos mirror configuration in `dev`, including whether it applies without a reboot.
-- Measured in `dev`: the pull time of a large image with and without the cache, digest-pinned pulls, and pulls with the cache host powered off.
+- Pulls with the cache host unreachable.
+
+Done in `dev` (2026-12-29 and 30): zot passes its checks on `fiona`, the Talos mirror configuration [applies without a reboot](../../misc/truenas/zot/README.md#nodes), and a digest-pinned pull of an image in Docker format works through the cache.
+
+## Measured in `dev`
+
+Image `quay.io/keycloak/keycloak:26.7.0` (267 MB), removed from the node between runs, direct and through the cache alternating on the same node. Runs on 2026-12-30, after the backup jobs that use `fiona` had finished:
+
+| Node | Direct | Through zot (image already cached) |
+| --- | --- | --- |
+| `dev-work-02` | 37 s, 96 s, 126 s | 148 s, 34 s, 57 s |
+| `dev-work-01` | 43 s | 25 s |
+
+A test pod downloaded the largest layer (176 MB) at 18 to 83 MB/s from zot and at 21 to 34 MB/s from `quay.io`.
+
+The runs do not show that the cache makes a pull faster or slower. The times of one node vary by a factor of four in both cases, and the download of the whole image from the internet takes only about 10 s: most of a pull is spent on the node. A pull of an image that zot does not hold yet was not measured without other load on `fiona`. What the cache does give here is independence from the registry for images it holds, including rate limits.
