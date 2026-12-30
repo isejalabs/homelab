@@ -1,0 +1,4 @@
+# Disturbance log of the Prometheus proof of concept windows (docs/plans/2026-12-kube-prometheus-stack-poc.md). Add one line per event, tab separated.
+# A day listed here with "exclude" is dropped from the sampled and RRD metrics with --exclude-a/--exclude-b of scripts/tools/poc-window-report.py.
+date	what	affected hosts	window	effect
+2026-12-30	Immich server moved from qa-work-04 to qa-work-03 (merge of the change still pending)	pve5, pve6	before A	none
