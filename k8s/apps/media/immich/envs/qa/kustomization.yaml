@@ -12,18 +12,11 @@ resources:
 # Export paths on the NAS `fiona`, see docs/operations/immich-media-storage.md for the datasets behind them. The library and export are
 # ZFS-clone copies of the live Lightroom library, never the live one.
 patches:
-  # Temporary (#2147): the server runs on the bulk-import worker qa-work-04 on pve6 (terragrunt/non-prod/eu-central-1/qa),
-  # for the phone-upload test and the bulk import. Required, so that every measurement is on that node; the server stays
-  # Pending while pve6 is off. The toleration is for the soft taint of that node. Revert when the import is done, or keep
-  # it if the size test shows that the fourth worker stays.
+  # Temporary (kube-prometheus-stack PoC, #2747): the server runs on qa-work-03 on pve5, so that qa-work-04 on pve6 is left
+  # to Prometheus and every measurement window sees the same placement. Required, so the server stays Pending rather
+  # than moving. Its limits, the LimitRange and the quota are the ones of base. Revert when the PoC ends; a bulk import
+  # (#2147) may need more than 3Gi on the server.
   - patch: |-
-      - op: add
-        path: /spec/values/server/controllers/main/pod/tolerations
-        value:
-          - effect: PreferNoSchedule
-            key: bulk-import
-            operator: Equal
-            value: "true"
       - op: add
         path: /spec/values/server/controllers/main/pod/affinity/nodeAffinity
         value:
@@ -33,34 +26,9 @@ patches:
                   - key: kubernetes.io/hostname
                     operator: In
                     values:
-                      - qa-work-04.test.iseja.net
+                      - qa-work-03.test.iseja.net
     target:
       kind: HelmRelease
-      name: immich
-  # Temporary (#2147): more memory for the server on the bulk-import worker qa-work-04 (7.2 GiB allocatable). With 3Gi its
-  # anonymous memory reached 2.6 GiB within an hour of the phone uploads and squeezed the page cache; the LimitRange
-  # ceiling and the quota move with it (limits 8448Mi now, 10496Mi with the server at 5Gi, 12Gi leaves headroom for a job).
-  # The other qa workers have 5.3 GiB allocatable, so the server only runs on qa-work-04 (the patch above). Revert with it.
-  - patch: |-
-      - op: replace
-        path: /spec/values/server/controllers/main/containers/main/resources/limits/memory
-        value: 5Gi
-    target:
-      kind: HelmRelease
-      name: immich
-  - patch: |-
-      - op: replace
-        path: /spec/limits/0/max/memory
-        value: 5Gi
-    target:
-      kind: LimitRange
-      name: immich
-  - patch: |-
-      - op: replace
-        path: /spec/hard/limits.memory
-        value: 12Gi
-    target:
-      kind: ResourceQuota
       name: immich
   - patch: |-
       - op: replace
