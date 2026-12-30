@@ -97,12 +97,24 @@ def rrd(path):
     return result
 
 
+def volumes(path):
+    """Return the names of the disks in a guest's config. A data disk can carry another id than its guest."""
+    try:
+        config = run("pvesh", "get", f"{path}/config", "--output-format", "json")
+    except Exception as error:
+        out["errors"].append(f"{path} config: {error}")
+        return []
+    found = (re.match(r"[\w.-]+:((?:vm|subvol|base)-\d+-disk-\d+)", str(value)) for value in config.values())
+    return sorted({match.group(1) for match in found if match})
+
+
 graphs = {node: {"type": "node", "series": rrd(f"/nodes/{node}/rrddata")}}
 try:
     for res in run("pvesh", "get", "/cluster/resources", "--type", "vm", "--output-format", "json"):
         if res.get("node") == node and res.get("name", "").startswith(prefixes) and res.get("status") == "running":
-            graphs[res["name"]] = {"type": res["type"], "vmid": res["vmid"],
-                                   "series": rrd(f"/nodes/{node}/{res['type']}/{res['vmid']}/rrddata")}
+            base = f"/nodes/{node}/{res['type']}/{res['vmid']}"
+            graphs[res["name"]] = {"type": res["type"], "vmid": res["vmid"], "volumes": volumes(base),
+                                   "series": rrd(f"{base}/rrddata")}
 except Exception as error:
     out["errors"].append(f"cluster resources: {error}")
 out["rrd"] = graphs

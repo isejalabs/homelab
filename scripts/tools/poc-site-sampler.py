@@ -10,6 +10,8 @@ all processes of the site user grows by exactly the CPU the site used, including
 The one exception is a member whose reaper is not a member (a daemon reparented to init, a job started by root): its
 last seen total is added back, so only the time after the last scan is lost. That rest, and work that no site process
 reaps, shows up as the difference to the container's own cgroup counter.
+A process that lives shorter than --scan and is reaped outside its site is lost entirely: with a 5 s scan the sites
+reached 87 % of their services' cgroups, with 1 s 99.5 % (about 0.007 cores for the sampler), hence the default of 1 s.
 
 Output rows: time, scope, cpu_s, mem_kib, procs, lost_s, clamped_s
   scope       a site user, `container` (cgroup cpu.stat and memory.current), a systemd unit of --cgroups (its cgroup,
@@ -22,7 +24,7 @@ Output rows: time, scope, cpu_s, mem_kib, procs, lost_s, clamped_s
 A `# run` comment line starts each run and carries the boot id, so a restart or reboot is not read as a value.
 
 Usage: poc-site-sampler.py --users a_site,b_site --output FILE --until 2027-01-11T00:00:00+01:00
-       [--cgroups system.slice/omd.service,system.slice/cron.service] [--scan 5] [--interval 60] [--max-mb 20]
+       [--cgroups system.slice/omd.service,system.slice/cron.service] [--scan 1] [--interval 60] [--max-mb 20]
 """
 
 import argparse
@@ -148,7 +150,7 @@ def main():
     parser.add_argument("--until", required=True, type=parse_time)
     parser.add_argument("--cgroups", default="system.slice/omd.service,system.slice/cron.service",
                         help="systemd cgroups recorded for comparison, relative to the container's cgroup")
-    parser.add_argument("--scan", type=float, default=5)
+    parser.add_argument("--scan", type=float, default=1)
     parser.add_argument("--interval", type=float, default=60)
     parser.add_argument("--max-mb", type=float, default=20)
     args = parser.parse_args()

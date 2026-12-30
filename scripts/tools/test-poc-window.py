@@ -138,6 +138,13 @@ class Report(unittest.TestCase):
         write_edge(self.directory, "end", 90000, crtime=2, nwritten=9)
         self.assertEqual(report.window(self.directory)["ct logical writes (GB/day)"][0], report.RESET)
 
+    def test_data_disk_with_another_id_is_counted_from_the_config(self):
+        first = {"zvol_sectors_written": {"tank/vm-101-disk-0": 0, "tank/vm-1010-disk-1": 0}}
+        second = {"zvol_sectors_written": {"tank/vm-101-disk-0": 1, "tank/vm-1010-disk-1": 10}}
+        volumes = ["vm-101-disk-0", "vm-1010-disk-1"]
+        self.assertEqual(report.guest_writes(first, second, 101, volumes), 11 * 512)
+        self.assertEqual(report.guest_writes(first, second, 101), 512)
+
     def test_table_handles_reset_and_missing(self):
         out = report.table({"x": (report.RESET, None, None)}, {"y": (1.0, 2.0, 3.0)}, "A", "B")
         self.assertIn("| x | reset | n/a | n/a | n/a | n/a | n/a | n/a |", out)

@@ -193,9 +193,13 @@ def rate(value, seconds, scale):
     return value if value is None or value == RESET else value / seconds * scale
 
 
-def guest_writes(first, second, vmid):
-    """Return the bytes written by the ZFS datasets and zvols of one guest between two host records, or None."""
-    pattern = re.compile(rf"(^|/)(subvol|vm)-{vmid}-")
+def guest_writes(first, second, vmid, volumes=()):
+    """Return the bytes written by the ZFS datasets and zvols of one guest between two host records, or None.
+
+    volumes are the disk names of the guest's config; without them the datasets are matched by the guest's id.
+    """
+    names = "|".join(re.escape(volume) for volume in volumes)
+    pattern = re.compile(rf"(^|/)({names})$" if names else rf"(^|/)(subvol|vm)-{vmid}-")
     # zvols: the block device counter; datasets (containers): the ZFS objset counter
     values = []
     zvols = [name for name in second.get("zvol_sectors_written", {}) if pattern.search(name)]
@@ -232,7 +236,7 @@ def counter_metrics(first, second):
         metrics[f"{name} NVMe written, diskstats (GB/day)"] = rate(total(disks), seconds, 512 * day)
         for guest, entry in after.get("rrd", {}).items():
             if entry["type"] != "node":
-                written = RESET if not same else guest_writes(before, after, entry["vmid"])
+                written = RESET if not same else guest_writes(before, after, entry["vmid"], entry.get("volumes", ()))
                 metrics[f"{guest} logical writes (GB/day)"] = rate(written, seconds, day)
 
     api_first, api_second = first.get("apiserver", {}), second.get("apiserver", {})
