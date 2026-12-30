@@ -24,3 +24,50 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The allows of the oauth2-proxy in the default-deny namespace `zigbee2mqtt` (ADR 0022). On their own they change
+# nothing (`enableDefaultDeny: false`); the namespace's `default-deny` policy makes them the whole list.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: oauth2-proxy
+spec:
+  egress:
+    # Keycloak, which the proxy reaches by its public hostname (`oidc-issuer-url`), so through the Gateway. The Gateway's
+    # Envoy checks the client's egress against the backend pod, so the allow names the Keycloak pods, port 8080; the
+    # Gateway itself needs none (tested in dev: without this rule the Gateway answers 403 "Access denied"). Selector as
+    # in the Keycloak policy, k8s/apps/identity/keycloak/base/networkpolicy.yaml.
+    - toEndpoints:
+        - matchLabels:
+            app: keycloak
+            app.kubernetes.io/instance: keycloak
+            k8s:io.kubernetes.pod.namespace: keycloak
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # the application behind the proxy (OAUTH2_PROXY_UPSTREAM in flux/ks.yaml)
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: zigbee2mqtt
+            app.kubernetes.io/name: zigbee2mqtt
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: oauth2-proxy
+      app.kubernetes.io/name: oauth2-proxy
+  ingress:
+    # the login page and the auth callback, from the Gateways (internal and external share the entity)
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "4180"
+              protocol: TCP

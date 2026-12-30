@@ -28,6 +28,10 @@ Zigbee2MQTT talks to a ConBee II coordinator that is passed through to one Kuber
 
 The frontend sits behind a login: the route ends at the oauth2-proxy of [`zigbee2mqtt-auth`](../zigbee2mqtt-auth/README.md) (realm `admin`, a `CiliumNetworkPolicy` admits only the proxy to the pod), and Zigbee2MQTT's own `auth_token` stays unset. The reasons, the break-glass and what to do when the login is broken are in [`docs/identity/zigbee2mqtt-sso.md`](../../../../docs/identity/zigbee2mqtt-sso.md). Other environments do not run it. The hostname is set in [`envs/prod/helmrelease.yaml`](envs/prod/helmrelease.yaml) because the domain replacement does not reach HelmRelease values; the `example.com` name in `base/` stays unrewritten.
 
+## Network policy
+
+The allows of the namespace are in [`base/networkpolicy.yaml`](base/networkpolicy.yaml) (egress to the MQTT broker and to the GitHub hosts of the over-the-air firmware images) and in [`zigbee2mqtt-auth`](../zigbee2mqtt-auth/README.md#network-policy); the ingress policy of the frontend is the one described there. The model is [ADR 0022](../../../../docs/decisions/0022-network-policy-model.md), the table in [`network.md`](../../../../docs/architecture/network.md#network-policies) says whether the namespace is default-deny yet. A device firmware update from a host other than GitHub fails once it is: add the host to the policy.
+
 ## Updates
 
 - **Chart**: `app-template` tag and digest in [`base/ocirepository.yaml`](base/ocirepository.yaml).
