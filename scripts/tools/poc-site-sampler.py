@@ -12,7 +12,9 @@ last seen total is added back, so only the time after the last scan is lost. Tha
 reaps, shows up as the difference to the container's own cgroup counter.
 
 Output rows: time, scope, cpu_s, mem_kib, procs, lost_s, clamped_s
-  scope       a site user, `container` (cgroup cpu.stat and memory.current) or `self` (this sampler)
+  scope       a site user, `container` (cgroup cpu.stat and memory.current), a systemd unit of --cgroups (its cgroup,
+              the name ends in .service) or `self` (this sampler). The units that hold the site processes (omd.service,
+              cron.service) check the accounting: the sites together should come close to them
   cpu_s       cumulative CPU seconds since the start of the run (container: since the container started)
   mem_kib     PSS of the site's processes; memory.current for the container; RSS for the sampler
   lost_s      cumulative seconds added back for members reaped outside the site
@@ -20,7 +22,7 @@ Output rows: time, scope, cpu_s, mem_kib, procs, lost_s, clamped_s
 A `# run` comment line starts each run and carries the boot id, so a restart or reboot is not read as a value.
 
 Usage: poc-site-sampler.py --users a_site,b_site --output FILE --until 2027-01-11T00:00:00+01:00
-       [--scan 5] [--interval 60] [--max-mb 20]
+       [--cgroups system.slice/omd.service,system.slice/cron.service] [--scan 5] [--interval 60] [--max-mb 20]
 """
 
 import argparse
@@ -107,11 +109,11 @@ def pss_kib(pid):
     return 0
 
 
-def container_usage():
-    """Return (cpu seconds, memory KiB) of the container's own cgroup."""
-    usage = dict(line.split() for line in read(f"{CGROUP}/cpu.stat").splitlines())
+def cgroup_usage(path=""):
+    """Return (cpu seconds, memory KiB) of a cgroup below the container's own; without a path the container itself."""
+    usage = dict(line.split() for line in read(f"{CGROUP}/{path}/cpu.stat").splitlines())
     try:
-        memory = int(read(f"{CGROUP}/memory.current")) // 1024
+        memory = int(read(f"{CGROUP}/{path}/memory.current")) // 1024
     except OSError:
         memory = 0
     return int(usage["usage_usec"]) / 1e6, memory
@@ -144,6 +146,8 @@ def main():
     parser.add_argument("--users", required=True, help="site users, comma separated")
     parser.add_argument("--output", required=True)
     parser.add_argument("--until", required=True, type=parse_time)
+    parser.add_argument("--cgroups", default="system.slice/omd.service,system.slice/cron.service",
+                        help="systemd cgroups recorded for comparison, relative to the container's cgroup")
     parser.add_argument("--scan", type=float, default=5)
     parser.add_argument("--interval", type=float, default=60)
     parser.add_argument("--max-mb", type=float, default=20)
@@ -180,7 +184,11 @@ def main():
                     memory = sum(pss_kib(pid) for pid in pids)
                     out.write(f"{now:.0f},{name},{ticks[uid] / CLK_TCK:.2f},{memory},{len(pids)},"
                               f"{lost[uid] / CLK_TCK:.2f},{clamped[uid] / CLK_TCK:.2f}\n")
-                for scope, (cpu, memory) in (("container", container_usage()), ("self", self_usage())):
+                others = [("container", cgroup_usage()), ("self", self_usage())]
+                for path in args.cgroups.split(","):
+                    if os.path.isdir(f"{CGROUP}/{path}"):
+                        others.append((os.path.basename(path), cgroup_usage(path)))
+                for scope, (cpu, memory) in others:
                     out.write(f"{now:.0f},{scope},{cpu:.2f},{memory},,,\n")
                 out.flush()
             time.sleep(max(0.0, min(args.scan, args.until - time.time())))

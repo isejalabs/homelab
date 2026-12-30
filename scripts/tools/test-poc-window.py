@@ -102,7 +102,8 @@ class Report(unittest.TestCase):
         rows = []
         for minute in range(5):
             moment = 1000 + 60 * minute
-            rows += [(moment, "a_site", 6 * minute, 1048576), (moment, "container", 30 * minute, 2097152)]
+            rows += [(moment, "a_site", 6 * minute, 1048576), (moment, "container", 30 * minute, 2097152),
+                     (moment, "omd.service", 9 * minute, 1024)]
         write_samples(self.directory, rows)
         metrics = report.window(self.directory)
         self.assertAlmostEqual(metrics["a_site CPU (cores)"][0], 0.1)

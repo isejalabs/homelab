@@ -101,7 +101,7 @@ def sample_metrics(rows, start, end, days):
         metrics[f"{scope} CPU (cores)"] = summarize(list(points.values()))
     for scope, points in memory.items():
         metrics[f"{scope} memory (GiB)"] = summarize(points)
-    sites = [scope for scope in cpu if scope not in ("container", "self")]
+    sites = [scope for scope in cpu if scope not in ("container", "self") and not scope.endswith(".service")]
     rest = []
     for key, (value, weight) in cpu.get("container", {}).items():
         if all(key in cpu[scope] for scope in sites):
