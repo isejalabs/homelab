@@ -163,7 +163,7 @@ The model is [ADR 0022](../decisions/0022-network-policy-model.md): a namespace 
 
 | Namespace | Default deny | Allows |
 | --- | --- | --- |
-| `immich` | not yet ([#2553](https://github.com/isejalabs/homelab/issues/2553)), allows in place | [`immich`](../../k8s/apps/media/immich/base/networkpolicy.yaml) (server, machine learning), [`immich-db`](../../k8s/apps/media/immich-db/base/networkpolicy.yaml) (`immich-db`, Valkey, dump and restore jobs) |
+| `immich` | not yet ([#2553](https://github.com/isejalabs/homelab/issues/2553)), allows in place | [`immich`](../../k8s/apps/media/immich/base/networkpolicy.yaml) (server, machine learning, kopiur mover Jobs), [`immich-db`](../../k8s/apps/media/immich-db/base/networkpolicy.yaml) (`immich-db`, Valkey, dump and restore jobs) |
 | `keycloak` | yes ([#1995](https://github.com/isejalabs/homelab/issues/1995)) | [`keycloak`](../../k8s/apps/identity/keycloak/base/networkpolicy.yaml) (server, `keycloak-db`, dump and restore jobs), [`keycloak-operator`](../../k8s/infra/keycloak/keycloak-operator/base/networkpolicy.yaml) |
 | `zigbee2mqtt` | allows written, opt-in follows ([#2554](https://github.com/isejalabs/homelab/issues/2554)) | [`zigbee2mqtt`](../../k8s/apps/home-automation/zigbee2mqtt/base/networkpolicy.yaml) (egress: MQTT broker, OTA firmware hosts), [`zigbee2mqtt-auth`](../../k8s/apps/home-automation/zigbee2mqtt-auth/base/networkpolicy.yaml) (oauth2-proxy: Gateway in, Keycloak and Zigbee2MQTT out; the ingress policy `zigbee2mqtt-only-from-oauth2-proxy` stays) |
 
