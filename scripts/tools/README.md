@@ -97,6 +97,8 @@ python3 scripts/tools/poc-window-edge.py --label end --out "$HOME/prom-poc/windo
 scp root@monitoring1.home.iseja.net:/root/prom-poc/window-a.csv "$HOME/prom-poc/window-a/"
 ```
 
+Unlock the SSH agent before an edge. A locked agent takes minutes per host and leaves it out: read the `error:` lines the script prints and run the edge again if a host is missing (the report uses the last `end` edge).
+
 An extra edge on any day in between (`--label mid`) adds finer RRD points. To stop the sampler early: `systemctl stop poc-sampler-a.timer poc-sampler-a.service` on `monitoring1`.
 
 Compare two windows:
