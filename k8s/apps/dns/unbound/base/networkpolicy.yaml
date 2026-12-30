@@ -25,10 +25,10 @@ spec:
     matchLabels:
       app: unbound
   ingress:
-    # LAN clients on the LoadBalancer Services (`externalTrafficPolicy: Local` keeps their source address, so they
-    # arrive as `world`); the port is the container port behind the Service's port 53
-    - fromEntities:
-        - world
+    # LAN clients on the LoadBalancer Services (`externalTrafficPolicy: Local` keeps their source address); the same
+    # range as `config/conf.d/access-control.conf` allows. The port is the container port behind the Service's port 53
+    - fromCIDR:
+        - 10.0.0.0/8
       toPorts:
         - ports:
             - port: "5335"
