@@ -43,15 +43,15 @@ Talos mirrors apply to containerd only. Flux's source-controller downloads OCI c
 - Updates of zot are applied by hand ([ADR 0013](0013-repository-and-tool-boundaries.md): manual, documented settings for appliances). Git can be ahead of what runs.
 - TrueNAS lets only root read the private key of its certificate. zot runs as the `apps` user, so a script that runs as root copies the certificate and key to a folder zot can read, at boot and daily. Running zot as root and changing the owner of the TrueNAS files were rejected: the first gives the service more than it needs, the second is undone when TrueNAS writes the files again.
 - The cache is trusted for pulls by tag: whoever controls it controls what the nodes run. Images pinned by digest are verified by containerd.
-- If `fiona` is down, pulls go to the original registries. How long a node waits before it does so is not documented and has to be measured.
+- If `fiona` is down, pulls go to the original registries, but slowly: when the connection gets no answer, containerd waits 30 seconds on each request before it moves on, so even a very small image took [about 2 minutes](#cache-host-unreachable). The [`RegistryMirrorConfig` reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/cri/registrymirrorconfig) lists no timeout setting. Removing the mirror entries (no reboot) ends the delay during a longer outage.
 - Pulls that do not go through containerd are not covered, for example the Helm charts and OCI artifacts that Flux fetches (see above).
 - A LAN cache shortens the download, not the unpacking of an image on the node.
 
 ## Open before this becomes current
 
-- Pulls with the cache host unreachable.
+- Talos mirror configuration in the other environments.
 
-Done in `dev` (2026-12-29 and 30): zot passes its checks on `fiona`, the Talos mirror configuration [applies without a reboot](../../misc/truenas/zot/README.md#nodes), and a digest-pinned pull of an image in Docker format works through the cache.
+Done in `dev` (2026-12-29 and 30): zot passes its checks on `fiona`, the Talos mirror configuration [applies without a reboot](../../misc/truenas/zot/README.md#nodes), a digest-pinned pull of an image in Docker format works through the cache, and the [measurements](#measured-in-dev) below.
 
 ## Measured in `dev`
 
@@ -65,3 +65,15 @@ Image `quay.io/keycloak/keycloak:26.7.0` (267 MB), removed from the node between
 A test pod downloaded the largest layer (176 MB) at 18 to 83 MB/s from zot and at 21 to 34 MB/s from `quay.io`.
 
 The runs do not show that the cache makes a pull faster or slower. The times of one node vary by a factor of four in both cases, and the download of the whole image from the internet takes only about 10 s: most of a pull is spent on the node. A pull of an image that zot does not hold yet was not measured without other load on `fiona`. What the cache does give here is independence from the registry for images it holds, including rate limits.
+
+### Cache host unreachable
+
+Tested on one worker with an extra, temporary mirror entry for the alias `quay.io:443`, so that `fiona` and the real entries stayed as they were. Pull of a 0.8 MB image, two runs each:
+
+| Mirror endpoint | Pull time |
+| --- | --- |
+| none | 2 s |
+| an address that never answers (`192.0.2.1`) | 122 s |
+| a port of `fiona` that the firewall does not open | 123 s, 124 s |
+
+Every pull succeeded from the original registry. The containerd log shows `i/o timeout` and `trying next host` for the mirror. Not tested: zot stopped while `fiona` is up. The port is then reachable and the connection should be refused at once instead of timing out.

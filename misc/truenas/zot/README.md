@@ -117,7 +117,9 @@ To add an environment (Talos 1.14 or later), add the patch to `talos_config_patc
 }
 ```
 
-Then plan and apply the unit. Talos applies the change without a reboot. To check a node, this lists one folder per mirrored registry:
+Then plan and apply the unit. Talos applies the change without a reboot.
+
+While `fiona` does not answer, every pull still succeeds but takes [about 2 minutes longer](../../../docs/decisions/0021-container-image-cache.md#cache-host-unreachable). For a longer outage, take the patch out of the unit and apply again. To check a node, this lists one folder per mirrored registry:
 
 ```bash
 talosctl -n <node-ip> ls /etc/cri/conf.d/hosts
