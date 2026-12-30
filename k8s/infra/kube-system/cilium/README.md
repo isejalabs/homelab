@@ -13,7 +13,7 @@
 
 ## Purpose
 
-Without it no pod has a network. Specifically here: pod networking and `kubeProxyReplacement` (Talos reaches the API server at `localhost:7445`), the Gateway API implementation behind every `HTTPRoute`, LB IPAM for `LoadBalancer` Services and Gateways, and the BGP control plane that makes those addresses reachable although the nodes sit in a different subnet. Egress gateway is enabled, Hubble and mutual authentication are off. The whole networking story: [`network.md`](../../../../docs/architecture/network.md#cilium-lb-ipam-and-bgp-route-advertisement); why BGP and not L2: [ADR 0008](../../../../docs/decisions/0008-cilium-bgp.md).
+Without it no pod has a network. Specifically here: pod networking and `kubeProxyReplacement` (Talos reaches the API server at `localhost:7445`), the Gateway API implementation behind every `HTTPRoute`, LB IPAM for `LoadBalancer` Services and Gateways, and the BGP control plane that makes those addresses reachable although the nodes sit in a different subnet. Egress gateway is enabled, mutual authentication is off. Hubble runs inside the agents only (no Relay, no UI) and writes dropped flows to a file on each node, see [`network.md`](../../../../docs/architecture/network.md#network-policies). The whole networking story: [`network.md`](../../../../docs/architecture/network.md#cilium-lb-ipam-and-bgp-route-advertisement); why BGP and not L2: [ADR 0008](../../../../docs/decisions/0008-cilium-bgp.md).
 
 ## Where it is used
 

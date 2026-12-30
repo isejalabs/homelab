@@ -13,6 +13,24 @@ spec:
       namespace: gateway-api
       group: gateway.networking.k8s.io
   rules:
+    # The frame page: clients must ask the server before reusing their copy. A page from before an update refers to
+    # script files that no longer exist, and the frame keeps reloading.
+    - matches:
+        - path:
+            type: Exact
+            value: /
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Cache-Control
+                value: no-cache
+      backendRefs:
+        - kind: Service
+          name: immichframe
+          group: ""
+          port: 8080
+          weight: 1
     - matches:
         - path:
             type: PathPrefix

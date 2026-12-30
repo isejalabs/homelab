@@ -12,7 +12,7 @@ spec:
         kind: HelmRepository
         name: *name
         namespace: longhorn-system
-      version: "1.13.0"
+      version: "1.13.1"
   interval: 1h
   # The chart has no resources values for these containers (only longhornManager and longhornGlobalManager, set below), so
   # they are patched on the rendered objects. Live usage (dev/qa, 2026-12): driver deployer ~9Mi, UI ~2Mi, the image
@@ -32,7 +32,12 @@ spec:
               spec:
                 template:
                   spec:
+                    # longhorn-manager is listed first, unchanged, to keep it the first container: a strategic-merge
+                    # patch naming only the sidecar moves the sidecar to index 0, and Longhorn's post-upgrade hook
+                    # takes the target image from containers[0], so it waits for the wrong image and every Helm
+                    # upgrade fails (app/post_upgrade.go, waitManagerUpgradeComplete).
                     containers:
+                      - name: longhorn-manager
                       - name: pre-pull-share-manager-image
                         resources:
                           limits:
@@ -104,6 +109,8 @@ spec:
       # -- Default number of replicas for volumes created using the Longhorn UI. For Kubernetes configuration, modify the `numberOfReplicas` field in the StorageClass. The default value is "{"v1":"3","v2":"3"}".
       defaultReplicaCount: 2
       storageReservedPercentageForDefaultDisk: 0
+      # -- Let the weekly filesystem trim also reclaim the blocks of removed snapshots (default false).
+      removeSnapshotsDuringFilesystemTrim: true
 
     global:
       timezone: Europe/Berlin

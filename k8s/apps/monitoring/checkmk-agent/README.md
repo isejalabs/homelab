@@ -203,7 +203,9 @@ different per Edition
 | Create Hosts in         | `K8S`                                                                                                                                              |
 | Delete vanished hosts   | `X`                                                                                                                                                |
 | Sync interval           | `5 min` (default `1 min`)                                                                                                                          |
-| Only add matching hosts | - `^prod`<br>- `^daemonset_`<br>- `^deployment_`<br>- `^namespace_(.+)`<br>- `^statefulset_`<br>- `^pod_(.+)_unifi`<br>- `.+unifi`<br>- `.+immich` |
+| Only add matching hosts | - `^prod`<br>- `^daemonset_`<br>- `^deployment_`<br>- `^namespace_(.+)`<br>- `^statefulset_`<br>- `^pod_(.+)_unifi`<br>- `.+unifi`<br>- `.+immich`<br>- `^cronjob_.+-db-dump$` |
+
+A CronJob gets a host only if a pattern matches it, and only then can a failed run raise an alert; `^cronjob_.+-db-dump$` covers the database dumps. Every new host counts towards the [service limit](../../../../docs/reference/monitoring-sites.md#licence-state), above which activation fails without a visible error.
 
 ### Periodic service discovery
 

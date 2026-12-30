@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: adguard
-          image: docker.io/adguard/adguardhome:v1.0.1@sha256:53ab56791bd418ba6675f8a57ff48e4c24333cfe01dd522af9373d33527ce54d
+          image: docker.io/adguard/adguardhome:v1.0.3@sha256:3b4649c9b1488ba0f4aca57c9a054bf70af1d712d34accd061c7d6fb7e450eb5
           ports:
             - name: dns-tcp
               containerPort: 53
@@ -50,7 +50,7 @@ spec:
       initContainers:
         - name: copy-base-config
           command: ["cp", "/tmp/AdGuardHome.yaml", "/opt/adguardhome/conf/AdGuardHome.yaml"]
-          image: busybox@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          image: busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           # a single cp/cat of a small file; busybox needs a few MiB
           resources:
             limits:
@@ -71,7 +71,7 @@ spec:
               mountPath: /opt/adguardhome/conf
         - name: append-users
           command: ["sh", "-c", "cat /tmp/users.yaml >> /opt/adguardhome/conf/AdGuardHome.yaml"]
-          image: busybox@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          image: busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           # a single cp/cat of a small file; busybox needs a few MiB
           resources:
             limits:

@@ -23,7 +23,7 @@ spec:
             image:
               # needs Immich v3.3.0 or newer (README.md, "Updates")
               repository: ghcr.io/immichframe/immichframe
-              tag: v1.0.40.0@sha256:907902c8be42629ea71b13e5f5b7996d83f2420270e2c404ebf282d2fd00c39a # disclosure:allow, a version number
+              tag: v1.0.41.0@sha256:207b342bdc762358308fa73d0491e9b1c3fcf256d70701c01525f1db04975848 # disclosure:allow, a version number
             probes:
               liveness: &probe
                 spec:

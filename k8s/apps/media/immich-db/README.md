@@ -32,7 +32,11 @@ Immich becomes the online archive for the family photos and videos ([#413](https
 
 ## Access
 
-Not exposed. The database is reachable in-cluster only, through `immich-db-rw.immich` (primary) and `immich-db-ro.immich`; Valkey through `immich-valkey.immich`. There is no network policy yet, as for Keycloak (see [`keycloak-exposure.md`](../../../../docs/identity/keycloak-exposure.md)).
+Not exposed. The database is reachable in-cluster only, through `immich-db-rw.immich` (primary) and `immich-db-ro.immich`; Valkey through `immich-valkey.immich`.
+
+## Network policy
+
+The allows for the namespace's [network policy](../../../../docs/architecture/network.md#network-policies) are in [`base/networkpolicy.yaml`](base/networkpolicy.yaml): PostgreSQL only for the Immich server, the dump and restore jobs and the instances themselves, the instance manager's port only for the CloudNativePG operator, Valkey only for the server, and the dump job to RustFS, GitHub and the heartbeat host. They are inert until the namespace opts in ([#2553](https://github.com/isejalabs/homelab/issues/2553)). A new job in this namespace that talks to the database or leaves the cluster needs a line there.
 
 ## Updates
 
@@ -71,6 +75,8 @@ just backup::immich::restore -e <env> --identity <age private key file>
 # Valkey answers?
 kubectl exec -n immich deploy/immich-valkey --context admin@<env>-homelab -- valkey-cli ping
 ```
+
+**Job queues after a Valkey restart**: Valkey persists nothing, so a recreated pod (image update, node drain) drops all queued Immich jobs. In the bulk import in `qa` in December 2026 a Renovate update of the Valkey image did that, and face detection, OCR and smart search were not queued again on their own in the following 22 hours ([audit](../../../../docs/audits/2026-12-immich-size-test-results.md)). Check **Administration > Jobs** afterwards and start the affected jobs with **Missing**.
 
 ## Upstream
 

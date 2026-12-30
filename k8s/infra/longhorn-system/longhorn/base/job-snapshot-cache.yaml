@@ -1,0 +1,14 @@
+# Hourly snapshots for the disposable cache volumes (group `cache`, set by the `longhorn-cache`
+# StorageClass); the cache is rebuilt from the backup repository, so a short history is enough.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: cache-snapshot
+  namespace: longhorn-system
+spec:
+  concurrency: 3
+  cron: "0 * * * *"
+  groups:
+    - cache
+  retain: 3
+  task: snapshot

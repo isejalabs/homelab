@@ -31,6 +31,10 @@ Through the `internal` Gateway, subdomain `immich`; the general scheme is in [`r
 | `dev` | [https://dev-immich.dev.iseja.net](https://dev-immich.dev.iseja.net) |
 | `qa` | [https://qa-immich.qa.iseja.net](https://qa-immich.qa.iseja.net) |
 
+## Network policy
+
+The allows of the server and the machine learning pod are in [`base/networkpolicy.yaml`](base/networkpolicy.yaml), those of the database, Valkey and the dump jobs in [`immich-db`](../immich-db/base/networkpolicy.yaml); the model is [ADR 0022](../../../../docs/decisions/0022-network-policy-model.md) and the procedure [`network.md`](../../../../docs/architecture/network.md#network-policies). They are inert until the namespace opts in ([#2553](https://github.com/isejalabs/homelab/issues/2553)). What the server may do then: be reached by a Gateway and by ImmichFrame, and connect to the database, Valkey, the machine learning pod, the Keycloak pods (the OIDC login by Keycloak's public host name goes through the Gateway, whose Envoy checks the client's egress against the backend) and `api.github.com` (the release check). The machine learning pod may download models from Hugging Face. The NFS volumes are mounted by the kubelet and not affected. A new outgoing destination (a map or geocoding service, a webhook, a notification target) needs a line in the policy first, and the symptom of a missing one is a timeout.
+
 ## Authentication
 
 In `dev` and `qa` (and in the `prod` overlay, which is not registered yet) people sign in with Keycloak, realm `iseja`; the settings, decisions and the account procedure are in [`immich-sso.md`](../../../../docs/identity/immich-sso.md) ([#1768](https://github.com/isejalabs/homelab/issues/1768)). The component [`immich-sso`](../../../components/apps/immich-sso/README.md) adds the OIDC settings and the client secret; `rebuild` has no Keycloak and keeps the **interim** local accounts with a password. In short:
@@ -42,7 +46,7 @@ In `dev` and `qa` (and in the `prod` overlay, which is not registered yet) peopl
 ## Updates
 
 - **Immich**: the tags of the two images in [`base/helmrelease.yaml`](base/helmrelease.yaml) (`immich-server` and `immich-machine-learning`, each with its digest). The chart does not follow every Immich release, so the image tags are set explicitly and Renovate tracks them separately from the chart, in one pull request because the two must run the same version ([`pin-versions.json5`](../../../../.github/renovate/pin-versions.json5)). The pull request is never auto-merged. **A new version goes to `qa` first and is the gate for `prod`** ([#2149](https://github.com/isejalabs/homelab/issues/2149)); take a database dump before it, see [`immich-database.md`](../../../../docs/backup/immich-database.md#upgrading).
-- **Chart**: the tag and digest of the `OCIRepository` in [`base/ocirepository.yaml`](base/ocirepository.yaml) (`0.13.4` at the time of writing). A chart bump can change the Deployments, so it is read in the pull request like any other.
+- **Chart**: the tag and digest of the `OCIRepository` in [`base/ocirepository.yaml`](base/ocirepository.yaml) (`0.14.0` at the time of writing). A chart bump can change the Deployments, so it is read in the pull request like any other.
 - **Export paths** are in [`envs/<env>/kustomization.yaml`](envs) and have to stay in step with the dataset names in [`immich-media-storage.md`](../../../../docs/operations/immich-media-storage.md#datasets). The `ENV` placeholder in `base/` is never applied; `dbg`, `head`, `poc` and `src` have no datasets and do not run the unit.
 
 ## Operations
@@ -128,6 +132,7 @@ How the pods use them (all in [`base/helmrelease.yaml`](base/helmrelease.yaml)):
 
 - The pods run as **UID `10004`** and **GID `20002`**, the `immich` account (central user management) and its group `fs.media-rw`. The NFS shares map every client to them (`all_squash`), so this only keeps what `ls` shows consistent. The images run as non-root without changes.
 - The upload volume is mounted at `/data` and the cache volume twice on top of it, with `subPath: thumbs` and `subPath: encoded-video`. The two external libraries are mounted with `readOnly: true` at `/external/library` and `/external/export`, and **never at another path later**: Immich stores the path of every asset, a moved path is a deleted asset plus a new one.
+- `/cache` of the server is a temporary volume on the node's local disk (`emptyDir`, key `app-cache`) for data Immich can download again ([v4 migration guide](https://immich.app/blog/v4-migration)). It is not the `immich-cache` claim, which holds thumbnails and encoded video and takes the chart's own key `cache`.
 - Immich writes a hidden `.immich` file into each of its folders and reports a missing mount; `IMMICH_IGNORE_MOUNT_CHECK_ERRORS` is not set and must not be.
 - The unit is not in `prod` yet: with [#2149](https://github.com/isejalabs/homelab/issues/2149) it moves from `qa-soaking` into `prod`'s own composition ([`envs/prod`](envs/prod/kustomization.yaml) already has the real paths).
 

@@ -125,5 +125,13 @@
         'npm:@mermaid-js/mermaid-cli',
       ],
     },
+    {
+      description: 'skip lychee 0.25.0: the release has no aarch64-apple-darwin binary, so `mise lock` cannot lock it for Apple Silicon; a later release is proposed again',
+      allowedVersions: '!/^0\\.25\\.0$/',
+      matchPackageNames: [
+        'lychee',
+        'lycheeverse/lychee',
+      ],
+    },
   ],
 }

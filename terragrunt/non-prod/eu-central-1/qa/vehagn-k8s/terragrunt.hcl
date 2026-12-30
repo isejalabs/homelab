@@ -105,6 +105,7 @@ inputs = {
     #   ip            = "10.7.8.121"
     #   vm_id         = 7008121
     #   cpu           = local.ctrl_cpu
+    #   cpu_type      = local.cpu_type
     #   datastore     = local.ctrl_datastore
     #   dns           = local.dns
     #   disk_size     = local.ctrl_disk_size
@@ -119,6 +120,7 @@ inputs = {
       ip            = "10.7.8.122"
       vm_id         = 7008122
       cpu           = local.ctrl_cpu
+      cpu_type      = local.cpu_type
       datastore     = local.ctrl_datastore
       dns           = local.dns
       disk_size     = local.ctrl_disk_size
@@ -132,6 +134,7 @@ inputs = {
     #   ip            = "10.7.8.123"
     #   vm_id         = 7008123
     #   cpu           = local.ctrl_cpu
+    #   cpu_type      = local.cpu_type
     #   datastore     = local.ctrl_datastore
     #   dns           = local.dns
     #   disk_size     = local.ctrl_disk_size
@@ -223,7 +226,7 @@ inputs = {
 
   volumes = {
     longhorn = {
-      size = include.envcommon.locals.disk_longhorn-medium
+      size = include.envcommon.locals.disk_longhorn-big
       type = "disk"
     }
   }

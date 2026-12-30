@@ -1,0 +1,114 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The allows of the Immich server in the default-deny namespace `immich` (ADR 0022). On their own these policies
+# change nothing (`enableDefaultDeny: false`); the namespace's `default-deny` policy makes them the whole list.
+# The NFS volumes are mounted by the kubelet on the node and not policy-checked.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: immich-server
+spec:
+  egress:
+    # the database (the unit immich-db), Valkey and the machine learning pod
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: immich-db
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: immich-valkey
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: immich
+            app.kubernetes.io/name: machine-learning
+      toPorts:
+        - ports:
+            - port: "3003"
+              protocol: TCP
+    # The OIDC login (components/apps/immich-sso): the server calls Keycloak by its public host name, which is a Gateway.
+    # The Gateway's Envoy checks this pod's egress policy against the backend of the route, so the allow must name the
+    # Keycloak pods and their container port, not the Gateway (found in dev: "Access denied" from Envoy, no drop).
+    - toEndpoints:
+        - matchLabels:
+            app: keycloak
+            app.kubernetes.io/instance: keycloak
+            k8s:io.kubernetes.pod.namespace: keycloak
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # the daily check for a new release (Immich setting `newVersionCheck`, on by default)
+    - toFQDNs:
+        - matchName: api.github.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: immich
+      app.kubernetes.io/name: server
+  ingress:
+    # the web UI, the API and the apps, through a Gateway (internal and external alike: both run in Cilium's Envoy and
+    # share the entity)
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "2283"
+              protocol: TCP
+    # ImmichFrame (k8s/apps/media/immichframe) reads the library through the API
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: immichframe
+            k8s:io.kubernetes.pod.namespace: immichframe
+      toPorts:
+        - ports:
+            - port: "2283"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The machine learning pod: reached by the server only; it downloads its models on first use of each, and they stay on
+# the volume `immich-ml-cache`.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: immich-machine-learning
+spec:
+  egress:
+    # the model download from Hugging Face (the CDN names change, all below these domains)
+    - toFQDNs:
+        - matchName: huggingface.co
+        - matchPattern: "*.huggingface.co"
+        - matchPattern: "*.hf.co"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: immich
+      app.kubernetes.io/name: machine-learning
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: immich
+            app.kubernetes.io/name: server
+      toPorts:
+        - ports:
+            - port: "3003"
+              protocol: TCP

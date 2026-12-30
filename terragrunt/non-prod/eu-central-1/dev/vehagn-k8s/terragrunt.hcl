@@ -104,6 +104,7 @@ inputs = {
       ip            = "10.7.8.131"
       vm_id         = 7008131
       cpu           = local.ctrl_cpu
+      cpu_type      = local.cpu_type
       datastore     = local.ctrl_datastore
       dns           = local.dns
       disk_size     = local.ctrl_disk_size
@@ -118,6 +119,7 @@ inputs = {
     #   ip            = "10.7.8.132"
     #   vm_id         = 7008132
     #   cpu           = local.ctrl_cpu
+    #   cpu_type      = local.cpu_type
     #   datastore     = local.ctrl_datastore
     #   dns           = local.dns
     #   disk_size     = local.ctrl_disk_size
@@ -132,6 +134,7 @@ inputs = {
     #   ip            = "10.7.8.133"
     #   vm_id         = 7008133
     #   cpu           = local.ctrl_cpu
+    #   cpu_type      = local.cpu_type
     #   datastore     = local.ctrl_datastore
     #   dns           = local.dns
     #   disk_size     = local.ctrl_disk_size
@@ -215,7 +218,7 @@ inputs = {
 
   talos_config_patches = [
     {
-      path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/kube-apiserver-gomemlimit-1.14.yaml"
+      path         = "${local.root_path}/_envcommon/vehagn-k8s/talos-patches/kube-apiserver-gc-1.14.yaml"
       machine_type = "controlplane"
     },
     {

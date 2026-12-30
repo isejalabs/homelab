@@ -11,6 +11,7 @@
         '.ci/mkdocs/requirements.txt',
       ],
       automerge: false,
+      addLabels: ['updateStrategy:manual'],
     },
     {
       description: 'mkdocs-material requires mkdocs<2; MkDocs 2 is a rewrite that breaks the plugin and hook API used here',

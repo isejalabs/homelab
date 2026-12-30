@@ -30,7 +30,7 @@ Immich knows two kinds of library, and they behave differently in every point th
 | | Upload library | External library |
 | --- | --- | --- |
 | How assets get in | Uploaded (mobile app, web, CLI) and copied into Immich's own folder | Immich scans an existing folder ("import paths"); nothing is copied |
-| Folder layout | Immich's [storage template](https://docs.immich.app/administration/storage-template), e.g. `<storage label>/<year>/<date>/<file>`; a per-user storage label puts each person's uploads into their own folder | Unchanged, as on disk |
+| Folder layout | Immich's [storage template](https://docs.immich.app/administration/storage-template), e.g. `<storage label>/<year>/<month>/<date>/<file>`; a per-user storage label puts each person's uploads into their own folder | Unchanged, as on disk |
 | Owner | The uploading user | One user per library, chosen at creation and [not changeable later](https://docs.immich.app/features/libraries) |
 | Duplicates | Rejected by file hash, but only within the same library | Not checked; the same file can appear twice in the timeline, also once as upload and once as external asset ([FAQ](https://docs.immich.app/FAQ#what-happens-to-duplicates-in-external-libraries)) |
 | Changes on disk | Immich does not scan its own folder | Picked up by a rescan (nightly by default, interval configurable); file watching is experimental and "likely won't work" on a network share |
@@ -73,7 +73,7 @@ Phone media are uploaded to Immich and imported by LrC from there instead of fro
 
 Each asset has exactly one master, decided by where it came from and visible from its folder:
 
-- **Phone media** (new uploads): Immich upload library on `fiona`, laid out by the storage template with one storage label per person, for example `upload/bob/2026/2026-11-02/IMG_1234.HEIC`. Immich is the master; the creator is the uploading account. LrC does not catalog them; for a rare edit, LrC reads the file from a read-only share and the result goes back to Immich through the plugin.
+- **Phone media** (new uploads): Immich upload library on `fiona`, laid out by the storage template with one storage label per person, for example `upload/bob/2026/2026-11/2026-11-02/IMG_1234.HEIC`. Immich is the master; the creator is the uploading account. LrC does not catalog them; for a rare edit, LrC reads the file from a read-only share and the result goes back to Immich through the plugin.
 - **Camera media and the existing library** (including the phone media imported into LrC so far): LrC folders on `fiona`, indexed by Immich as a read-only external library. LrC is the master and writes metadata to XMP; Immich only shows it.
 
 - Pro: Upload assets are permanent in Immich, so quick shares and albums keep working. No duplicates by construction, because nothing is in both trees.

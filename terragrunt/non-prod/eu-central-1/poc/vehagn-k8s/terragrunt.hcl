@@ -61,8 +61,8 @@ inputs = {
   env = local.env
 
   image = {
-    version        = "v1.14.2"
-    update_version = "v1.14.2" # renovate: github-releases=siderolabs/talos
+    version        = "v1.14.7"
+    update_version = "v1.14.7" # renovate: github-releases=siderolabs/talos
     schematic_path = "assets/talos/schematic.yaml"
   }
 
@@ -93,7 +93,7 @@ inputs = {
     name                         = "${local.env}-${local.projectname}"
     on_boot                      = local.on_boot
     proxmox_cluster              = "iseja-lab"
-    talos_machine_config_version = "v1.14.2" # renovate: github-releases=siderolabs/talos
+    talos_machine_config_version = "v1.14.7" # renovate: github-releases=siderolabs/talos
     vip                          = "10.7.8.160"
   }
 
@@ -104,6 +104,7 @@ inputs = {
       ip            = "10.7.8.161"
       vm_id         = 7008161
       cpu           = local.ctrl_cpu
+      cpu_type      = local.cpu_type
       datastore     = local.ctrl_datastore
       dns           = local.dns
       disk_size     = local.ctrl_disk_size
@@ -118,6 +119,7 @@ inputs = {
     #   ip            = "10.7.8.162"
     #   vm_id         = 7008162
     #   cpu           = local.ctrl_cpu
+    #   cpu_type      = local.cpu_type
     #   datastore     = local.ctrl_datastore
     #   dns           = local.dns
     #   disk_size     = local.ctrl_disk_size
@@ -132,6 +134,7 @@ inputs = {
     #   ip            = "10.7.8.163"
     #   vm_id         = 7008163
     #   cpu           = local.ctrl_cpu
+    #   cpu_type      = local.cpu_type
     #   datastore     = local.ctrl_datastore
     #   dns           = local.dns
     #   disk_size     = local.ctrl_disk_size

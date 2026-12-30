@@ -51,7 +51,7 @@ spec:
                   key: mongo_pass
             - name: MONGO_DBNAME
               value: unifidb
-          image: docker.io/mongo:8.0.38@sha256:9441accde1ef1963cd2c03f8b375d0e68fd0eec1ee087fb5735a4a688023e4f4
+          image: docker.io/mongo:8.0.40@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
           # securityContext:
           #   allowPrivilegeEscalation: false
           #   readOnlyRootFilesystem: false

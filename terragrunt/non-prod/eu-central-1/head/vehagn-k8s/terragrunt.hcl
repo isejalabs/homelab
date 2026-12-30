@@ -59,8 +59,8 @@ inputs = {
   env = local.env
 
   image = {
-    version        = "v1.14.7" # renovate: github-releases=siderolabs/talos
-    update_version = "v1.14.7" # renovate: github-releases=siderolabs/talos
+    version        = "v1.15.0" # renovate: github-releases=siderolabs/talos
+    update_version = "v1.15.0" # renovate: github-releases=siderolabs/talos
     schematic_path = "assets/talos/schematic.yaml"
   }
 
@@ -76,7 +76,7 @@ inputs = {
     ]
     gateway                      = "10.7.8.1"
     gateway_api_version          = local.gateway_api_version
-    kubernetes_version           = "v1.37.3" # renovate: github-releases=kubernetes/kubernetes
+    kubernetes_version           = "v1.38.0" # renovate: github-releases=kubernetes/kubernetes
     kubelet                      = <<-EOT
       extraArgs:
         # https://www.talos.dev/v1.11/kubernetes-guides/configuration/deploy-metrics-server/
@@ -91,7 +91,7 @@ inputs = {
     name                         = "${local.env}-${local.projectname}"
     on_boot                      = local.on_boot
     proxmox_cluster              = "iseja-lab"
-    talos_machine_config_version = "v1.14.7" # renovate: github-releases=siderolabs/talos
+    talos_machine_config_version = "v1.15.0" # renovate: github-releases=siderolabs/talos
     vip                          = "10.7.8.110"
   }
 
@@ -102,6 +102,7 @@ inputs = {
     #   ip            = "10.7.8.111"
     #   vm_id         = 7008111
     #   cpu           = local.ctrl_cpu
+    #   cpu_type      = local.cpu_type
     #   datastore     = local.ctrl_datastore
     #   dns           = local.dns
     #   disk_size     = local.ctrl_disk_size
@@ -115,6 +116,7 @@ inputs = {
     #   ip            = "10.7.8.112"
     #   vm_id         = 7008112
     #   cpu           = local.ctrl_cpu
+    #   cpu_type      = local.cpu_type
     #   datastore     = local.ctrl_datastore
     #   dns           = local.dns
     #   disk_size     = local.ctrl_disk_size
@@ -128,6 +130,7 @@ inputs = {
       ip            = "10.7.8.113"
       vm_id         = 7008113
       cpu           = local.ctrl_cpu
+      cpu_type      = local.cpu_type
       datastore     = local.ctrl_datastore
       dns           = local.dns
       disk_size     = local.ctrl_disk_size

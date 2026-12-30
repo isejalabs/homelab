@@ -91,7 +91,7 @@ check_keycloak_hostnames
 
 # set-flux-defaults copies the environment's drift-detection mode into every HelmRelease and overwrites a mode the
 # HelmRelease sets itself, unless it carries the opt-out label (see k8s/components/transformers/set-flux-defaults,
-# ADR 0021). A HelmRelease (a file with its chart reference) that sets spec.driftDetection.mode without the label
+# ADR 0023). A HelmRelease (a file with its chart reference) that sets spec.driftDetection.mode without the label
 # would be overwritten silently. A patch in envs/<env> is applied after the component and needs no label.
 while IFS= read -r hr; do
     if grep -qE '^  (chartRef|chart):' "$hr" &&

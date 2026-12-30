@@ -4,7 +4,7 @@ status: current
 
 # Node lifecycle: Talos/Kubernetes upgrades and node replacement
 
-**On this page:** [Upgrade Talos](#1-talos-os-upgrade) · [Staging a multi-step upgrade on one branch](#staging-a-multi-step-upgrade-on-one-branch) · [Upgrade Kubernetes](#2-kubernetes-version-upgrade) · [Replace a node](#3-node-replacement) · [Scale node count](#4-ramping-control-planeworker-node-count-up-or-down) · [Move a node to another Proxmox host](#5-moving-a-node-to-another-proxmox-host) · [Proxmox host reset or hang](#6-proxmox-host-unplanned-reset-or-hang) · [Verify](#verify-the-change-actually-took)
+**On this page:** [Upgrade Talos](#1-talos-os-upgrade) · [Staging a multi-step upgrade on one branch](#staging-a-multi-step-upgrade-on-one-branch) · [Upgrade Kubernetes](#2-kubernetes-version-upgrade) · [Replace a node](#3-node-replacement) · [Scale node count](#4-ramping-control-planeworker-node-count-up-or-down) · [Move a node to another Proxmox host](#5-moving-a-node-to-another-proxmox-host) · [Proxmox host reset or hang](#6-proxmox-host-unplanned-reset-or-hang) · [Change the CPU type](#changing-a-vm-setting-that-reboots-the-node-cpu-type) · [Verify](#verify-the-change-actually-took)
 
 How to move one environment from one pinned Talos/Kubernetes version to another, replace a single node, scale a node count up or down, or relocate a node to a different Proxmox host — all in an otherwise-healthy cluster. It also covers what to do after a Proxmox host reset or hung on its own. Not a full cluster rebuild — see [`disaster-recovery.md`](../backup/disaster-recovery.md) for that, and [`architecture/environments.md`](../architecture/environments.md) for what each environment is and why `prod` gets stricter rules (`main`-checkout-only applies, no `track-branch` override) than the others.
 
@@ -54,7 +54,7 @@ Every environment's `vehagn-k8s/terragrunt.hcl` already has this flag present-bu
    > **This step is not optional — confirmed via real data corruption, not just a theoretical gap.** Observed 2026-10-14 during the `v1.13.11` Talos OS rollout: a node carrying `unifi/mongodb` was upgraded without draining first. The VM's hard `stop_on_destroy` killed `mongod` mid-write; it came back with `"Detected unclean shutdown - Lock file is not empty"`, then a real WiredTiger I/O error (`"Structure needs cleaning"`) and a fatal assertion — the database itself was corrupted, not just briefly unavailable. Longhorn's own volume health reported `robustness: healthy` throughout (it auto-salvaged/remounted fine); the corruption was one layer up, at the application/filesystem level, where Longhorn's health check doesn't look. Recovery needed a full restore from the app's latest kopiur backup (`just backup::kopiur::restore <app> -e <env> -n <namespace>` — see [`kopiur-backup-restore.md`](../backup/kopiur-backup-restore.md)). Skipping drain "to save time" risks exactly this for any single-replica stateful workload.
 
    > [!NOTE]
-   > **On the Longhorn clusters `kubectl drain` can hang** on the `csi-attacher` and `csi-provisioner` pods in `longhorn-system`: their PodDisruptionBudget (`minAvailable: 1`) allows 0 disruptions when only one pod of the Deployment is running or both run on the node being drained, so the eviction is refused forever (observed on every worker of `dev` and `qa`, 2026-12-04/05). The instance-manager PodDisruptionBudgets did not block. Every environment except the single-worker `dbg` and `src` runs two replicas of both ([#2544](https://github.com/isejalabs/homelab/issues/2544)), so there the hang only remains when both pods sit on that node, and in `dbg` and `src` it always applies; check with `kubectl get pdb -n longhorn-system` that `csi-attacher` and `csi-provisioner` show 1 allowed disruption before draining. If one shows 0, cordon the node, delete the pods on it (they are recreated on another node), then drain:
+   > **On the Longhorn clusters `kubectl drain` can hang** on the `csi-attacher` and `csi-provisioner` pods in `longhorn-system`: their PodDisruptionBudget (`minAvailable: 1`) allows 0 disruptions when only one pod of the Deployment is running or both run on the node being drained, so the eviction is refused forever (observed on every worker of `dev` and `qa`, 2026-12-04/05). Every environment except the single-worker `dbg` and `src` runs two replicas of both ([#2544](https://github.com/isejalabs/homelab/issues/2544)), so there the hang only remains when both pods sit on that node, and in `dbg` and `src` it always applies; check with `kubectl get pdb -n longhorn-system` that `csi-attacher` and `csi-provisioner` show 1 allowed disruption before draining. If one shows 0, cordon the node, delete the pods on it (they are recreated on another node), then drain:
    >
    > ```sh
    > kubectl cordon <node>
@@ -64,6 +64,22 @@ Every environment's `vehagn-k8s/terragrunt.hcl` already has this flag present-bu
    > ```
    >
    > Check afterwards that the recreated pods are `Running` on another node. This is not an eviction gap for the pods that matter: the Longhorn CSI sidecars only serve attach and provision calls.
+
+   > [!NOTE]
+   > **`drain` can also be refused forever on the Longhorn `instance-manager` pod** (`Cannot evict pod as it would violate the pod's disruption budget`; `prod`, 2026-12-06 and 2026-12-12). Longhorn keeps that pod's PodDisruptionBudget at `0` allowed disruptions while a volume is still attached to the node. Its `longhorn-manager` log names the engines in the way (`<volume>-e-0`):
+   >
+   > ```sh
+   > kubectl -n longhorn-system logs -l app=longhorn-manager -c longhorn-manager --since=5m --tail=-1 | grep 'PDB is blocked'
+   > kubectl -n longhorn-system get volumeattachments.longhorn.io <volume> -o jsonpath='{.spec.attachmentTickets}{"\n"}'   # who holds it
+   > ```
+   >
+   > A workload still running on the node is one holder: wait for the drain to move it. A `snapshot-controller` ticket can stay after its pod is gone, even when the snapshot it names no longer exists (seen with `zigbee2mqtt` on 2026-12-12), so waiting may not help. You can then stop `drain` (`Ctrl-C`, the node stays cordoned) and go on with the upgrade or reboot, once all of this holds:
+   >
+   > - only DaemonSet pods and `instance-manager` are left on the node,
+   > - every attached volume is `healthy` (`kubectl -n longhorn-system get volumes.longhorn.io`),
+   > - each of them with a replica on this node also has one running on another node (`kubectl -n longhorn-system get replicas.longhorn.io`).
+   >
+   > A pod pinned to the node with a `nodeSelector` (`zigbee2mqtt` in `prod`) stays `Pending` until you uncordon the node, so keep that time short. The real safety check remains that the volumes return to `healthy` before the next node (step 4 below).
 
    For a **control-plane node in an environment with more than one control plane**, also have it leave `etcd` cleanly before its VM is destroyed:
 
@@ -75,6 +91,9 @@ Every environment's `vehagn-k8s/terragrunt.hcl` already has this flag present-bu
 
    > [!WARNING]
    > **Check SSH to the Proxmox host right before every apply** (`ssh root@<pve-host> hostname`, with the host the node is on). The `bpg/proxmox` provider needs an SSH agent key for the target host as well as the API (see [Moving a node](#5-moving-a-node-to-another-proxmox-host)). If the agent lapses between the VM destroy and the create (for example a 1Password approval prompt nobody confirms), the apply leaves a **tainted VM without `scsi0`**, and on a single-control-plane environment the API stays down until it is fixed: `dev-ctrl-01` was down about 9 hours overnight (2026-12-04/05). A `hostname` that hangs means an approval prompt is pending. To recover, restore the agent and **rerun the same apply**: it destroys the tainted VM and creates it again.
+
+   > [!CAUTION]
+   > **A node with a real `usb_devices` passthrough (e.g. `prod-work-01`'s ConBee II) fails VM re-creation outright**: `error creating VM: received an HTTP 500 response - Reason: only root can set 'usb0' config for real devices` (observed `prod-work-01`, 2026-12-06). The API token this module uses can set `usb0` on an already-existing VM (so routine drift-free applies are unaffected — this is the whole reason the comment next to `usb_devices` in that node's `terragrunt.hcl` exists) but not on initial create, which a full destroy-and-recreate always does. To recover: comment out that node's `usb_devices` locally (never commit the removal — the declared block must stay so Terraform doesn't fight the manually-attached device on the next, driftless apply), re-apply to create the VM, then attach the device by hand as root on the Proxmox host (`qm set <vmid> --usb0 host=<vendor:product>`, the same command the `terragrunt.hcl` comment documents), and finally restore the local edit. Confirm with `terragrunt plan` that it comes back clean once the device is attached.
 3. Uncomment `update = true` on the node's entry, run `terragrunt apply`, confirm the node rejoins healthy (`flux get ks -A`/`flux get hr -A` — see [`troubleshooting-flux.md`](../troubleshooting/troubleshooting-flux.md) if anything looks stuck) before moving on. **Uncordon the node after each apply** (`kubectl uncordon <node>`): the replacement VM comes back `Ready,SchedulingDisabled`, because the `Node` object keeps its cordon (observed on every node of `dev` and `qa`, 2026-12-04/05). The first plan in a fresh worktree needs the `-exclude` options from the [Kubernetes runbook's known issues](k8s-minor-upgrade.md#known-issues).
 
    > [!NOTE]
@@ -240,6 +259,7 @@ For the bulk import of the Immich size test ([#2147](https://github.com/isejalab
     -p '{"spec":{"disks":{"<disk-id>":{"allowScheduling":false}}}}'
   ```
 - **Powering `pve6` off.** The VM stops with the host (`on_boot`, `down_delay` 600 s, Talos drains the node before it shuts down), and the node is `NotReady` while the host is off. Monitoring: put the node in a downtime, or it alerts every time.
+- **Longhorn version updates need the node on.** See [A Longhorn update while an on-demand worker is off](#a-longhorn-update-while-an-on-demand-worker-is-off).
 - **To be confirmed on first use:** that the taint, the label and the annotation are applied at registration (`kubectl get node qa-work-04.test.iseja.net -o jsonpath='{.spec.taints}{.metadata.labels}{.metadata.annotations}'`), that Longhorn created the disk without scheduling, that the module accepts the additional `KubeNodeConfig` documents next to its own (the plan renders the machine configuration), that the label on the three existing workers changes nothing there, and the drain at shutdown.
 
 ### An on-demand worker for development (`dev-work-04` on `pve6`)
@@ -249,11 +269,33 @@ For the bulk import of the Immich size test ([#2147](https://github.com/isejalab
 - **No autostart.** `on_boot = false` on the node (module `v7.8.0` or later; the cluster-wide `on_boot` stays `true` for the other `dev` nodes). The VM does not start when `pve6` boots; start it when needed (Proxmox UI, `qm start 7008137`, or with the whole environment with [`just proxmox::vm::start -e dev`](proxmox-vm-power.md), which includes it).
 - **Soft taint** `on-demand=true:PreferNoSchedule` ([`talos-patches/on-demand-worker-1.14.yaml`](https://github.com/isejalabs/homelab/blob/main/terragrunt/_envcommon/vehagn-k8s/talos-patches/on-demand-worker-1.14.yaml)), and no Longhorn replicas: `createDefaultDiskLabeledNodes` is on in [`longhorn-core`](https://github.com/isejalabs/homelab/blob/main/k8s/infra/longhorn-system/longhorn-core/envs/dev/default-disk-labeled-nodes.yaml) and the three other workers carry the label `true`, as in `qa`. Check the disk after the first join as for `qa-work-04`.
 - **A full `terragrunt plan` or `apply` of `dev` needs `pve6` on and the VM running**: the module reads every VM and its `talos_cluster_health` check expects every worker to be healthy. An apply also starts a stopped VM. Shut it down again afterwards if it is not needed.
+- **Longhorn version updates need the node on**, as for `qa-work-04`: [A Longhorn update while an on-demand worker is off](#a-longhorn-update-while-an-on-demand-worker-is-off).
 - **While it is off** the node is `NotReady`, pods that select it stay `Pending`, and DaemonSets report one pod unavailable. Monitoring: put the node in a downtime, or it alerts.
 - **Memory of `pve6` (32 GB)** is shared with the `rebuild`, `qa-work-04`, `src`, `poc` and `dbg` VMs. `rebuild` (10 GiB), `qa-work-04` (8 GiB) and `dev-work-04` (6 GiB) already make 24 GiB, so do not run another of these clusters next to all three.
 - **Confirmed on 2026-11-29** (first join): `qm config 7008137` shows `onboot: 0`, the node carries the taint, the label and the disk annotation, Longhorn created the disk with scheduling off and no replica on it, the three other workers got their label without a reboot, and a second plan of the Talos module was empty. **Not yet seen:** the behaviour of a full plan while `pve6` is off.
 
 **First apply** (or a rebuilt node), with `pve6` on: `kubectl -n longhorn-system get settings.longhorn.io create-default-disk-labeled-nodes` has to show `true` before the node registers; it reaches `dev` through Flux once `dev` tracks a branch that contains it. Then apply, which adds the VM and adds the disk label to the machine configuration of the three other workers. On 2026-11-29 the node was applied from the not-yet-merged branch while `dev` tracked another one, so the setting was set by hand first (`kubectl -n longhorn-system patch settings.longhorn.io create-default-disk-labeled-nodes --type merge -p '{"value":"true"}'`).
+
+### A Longhorn update while an on-demand worker is off
+
+A Longhorn version update, a patch release included, cannot finish while a node that still runs an old `longhorn-manager` pod is off. Kubernetes cannot confirm that the pod has stopped, so it stays `Terminating`, and every new manager waits 10 minutes for it ([`upgrade.go`](https://github.com/longhorn/longhorn-manager/blob/v1.13.1/upgrade/upgrade.go#L340-L362)), then exits with `timed out while waiting for old Longhorn manager pods to be fully removed` and starts over. The CSI pods crash-loop meanwhile. It does not resolve on its own: in `dev` the 1.13.0 to 1.13.1 update of 2026-12-21 stayed like this for 5 days, until `dev-work-04` was booted ([#2716](https://github.com/isejalabs/homelab/issues/2716)).
+
+**Before merging a Longhorn version PR** that changes [`longhorn-core/base`](../../k8s/infra/longhorn-system/longhorn-core/base/helmrelease.yaml), start the on-demand workers of `dev` and `qa` (`pve6` on first, then `qm start 7008137` and `qm start 7008127`), and wait until they are `Ready`. Keep them on until every `longhorn-manager` pod of both clusters runs the new image. Renovate does not automerge these PRs and puts this step into their description.
+
+**Recovering a stuck update.** Find the old pod, the one on the `NotReady` node:
+
+```sh
+kubectl -n longhorn-system get pods -l app=longhorn-manager -o wide
+```
+
+1. **Boot the node** (preferred). The update then finishes by itself. Shut the node down again afterwards.
+2. **Only if the node cannot be booted:** force-delete that one pod.
+   ```sh
+   kubectl -n longhorn-system delete pod <longhorn-manager-pod> --grace-period=0 --force
+   ```
+   Confirm first that the VM is stopped (`qm status <vmid>` on `pve6`, or the host is off). A force delete removes the pod object without any confirmation from the node, so on a node that is only unreachable the old manager would keep running next to the new ones. **This is not a documented Longhorn procedure, and it has not been tried here.** Longhorn's [node failure page](https://longhorn.io/docs/1.13.1/high-availability/node-failure/) covers force deletion only for StatefulSet and Deployment pods, and its [upgrade pages](https://longhorn.io/docs/1.13.1/deploy/upgrade/) do not mention this case. That it unblocks the update is read from the source: the wait looks only for `longhorn-manager` pods with another image, and the pod that the DaemonSet creates in its place already has the new one.
+
+Then check that the managers and CSI pods are `Running` and that the `longhorn` HelmRelease is `Ready` (`flux get hr -n longhorn-system`).
 
 ### Longhorn disk of a replaced or moved worker
 
@@ -283,6 +325,25 @@ Observed 2026-10-11/13 when the `*-work-03` nodes of `dev`, `qa` and `prod` were
 6. Longhorn rebuilds the missing replicas onto the new disk. Wait until every volume is `healthy` again (`status.rebuildStatus` of the engine shows the progress) **before moving the next node**.
 7. Housekeeping that showed up: a corrupted cache volume of kopiur (`kopiur-cache-<app>`, filesystem errors at mount) keeps its backup pod in `ContainerCreating`; the cache is disposable. Delete the stuck kopiur `Snapshot` (job, pod and the temporary `<app>-<timestamp>-src` volume go with it), the cache PVC, its retained PV and the Longhorn volume; kopiur recreates the cache and runs the next backup.
 
+## Changing a VM setting that reboots the node (CPU type)
+
+A change of the CPU type (`cpu_type` in a node's entry), unlike a Talos upgrade, updates the VM in place: Terraform changes the setting and the `bpg/proxmox` provider reboots the VM itself. No Kubernetes drain happens first, and **a plain `terragrunt apply` does this to every changed node at the same time**.
+
+Do not do that where the cluster matters. On `dev` (2026-12-06, all five nodes at once, [#2580](https://github.com/isejalabs/homelab/issues/2580)) the Longhorn volumes went `faulted` and were unusable for about 8 minutes, longer than the reboots, because the Longhorn manager of the last node could not start for 6 minutes (Cilium refused its pod with `429 putEndpointIdTooManyRequests`). Longhorn salvaged the replicas itself and all volumes were `healthy` 20 minutes after the apply started; the Postgres databases ran crash recovery.
+
+Roll it out one node at a time instead:
+
+1. For a worker, drain it (see [step 2 of the Talos upgrade](#1-talos-os-upgrade), including the notes on Longhorn's PodDisruptionBudgets).
+2. Apply only that node's VM. Target the VM resource alone: `talos_machine_configuration_apply` depends on all VMs, so targeting it pulls every node into the plan. Read the plan before applying it.
+
+   ```sh
+   terragrunt plan -target='module.talos.proxmox_virtual_environment_vm.this["<node>"]' -out=<scratch>/node.tfplan
+   terragrunt apply <scratch>/node.tfplan
+   ```
+
+3. Wait for the node to be `Ready`, uncordon it, and wait for all Longhorn volumes to be `healthy` again before the next node.
+4. At the end a plain `terragrunt plan` shows no VM or machine config changes.
+
 ## Growing a node's system disk
 
 [#1908](https://github.com/isejalabs/homelab/issues/1908). The system disk of a node is the data VM's first disk (`disk_size`: `ctrl_disk_size`, `work_disk_size-*` in [`terragrunt/_envcommon/vehagn-k8s.hcl`](../../terragrunt/_envcommon/vehagn-k8s.hcl)). It becomes Talos' `EPHEMERAL` partition (`/var`: containerd images, kubelet data, logs, etcd on control planes). The Longhorn disk is a separate disk with its own size (`disk_longhorn-*`) and is not touched. Growing works in place and needs no node replacement; shrinking does not exist.
@@ -296,6 +357,21 @@ Observed 2026-10-11/13 when the `*-work-03` nodes of `dev`, `qa` and `prod` were
 **Check:** `talosctl get volumestatus EPHEMERAL` shows the new size on every node, `terragrunt plan -target='module.talos'` reports no changes.
 
 **Back up first:** `just proxmox::snapshot::create -e <env> --name pre_<issue>_resize` snapshots the Talos VMs. The data VMs are not picked up by the `<env>` discovery, but the snapshot config of a Talos VM lists the attached EPHEMERAL and Longhorn disks (`scsi1`, `scsi2`); a rollback was not exercised, and after a grow it would reset the size too. Delete the snapshot afterwards, it holds the old blocks.
+
+### Growing the Longhorn disk
+
+[#2625](https://github.com/isejalabs/homelab/issues/2625), done on 2026-12-12 on the four `qa` workers (20 to 40 GiB) and the three `prod` workers (30 to 40 GiB). The size is the `disk_longhorn-*` class of the unit, and the Talos `UserVolumeConfig` selects the disk by that size (`disk.size == 40u * GiB`). The procedure above applies, with these differences. Take one worker at a time, with all attached volumes `healthy` before each one.
+
+1. Target one node: first `data_vm["<node>"]` alone, then `data_vm`, `this` and `talos_machine_configuration_apply` of that node. The second apply fails with `not owned by this VM` as above; the plan after it shows only the machine-config apply.
+2. Drain the node, then power-cycle the VM (`qm shutdown`, `qm start`). After only a `talosctl reboot` the guest keeps the old size and the volume `u-longhorn` is `failed`, because the selector no longer matches.
+3. Uncordon. Talos grows the XFS filesystem itself; no manual partition or filesystem step is needed.
+
+Two things seen on `prod`:
+
+- A pod pinned to the node with a `nodeSelector` (here `zigbee2mqtt`) is down from the drain until the node is back. Check for such pods before the drain (`kubectl get pod <pod> -o jsonpath='{.spec.nodeSelector}'`) and keep the time between drain and power cycle short.
+- The drain can be refused on the Longhorn `instance-manager` pod, see the note under [Talos OS upgrade](#1-talos-os-upgrade), step 2. On `prod-work-01` the VM was power-cycled with that pod left, after the checks listed there.
+
+**Check:** `talosctl get volumestatus u-longhorn` shows the new size, `nodes.longhorn.io` reports the new `storageMaximum` and the disk `Schedulable`, and the volumes are `healthy` again (up to 15 minutes per worker in `qa`).
 
 ## 6. Proxmox host: unplanned reset or hang
 
