@@ -102,7 +102,7 @@ own_buckets() {
         dev | prod | qa | rebuild) printf '%s-longhorn-backup\n' "${ENV}" ;;
     esac
     case "${ENV}" in
-        dev | qa | rebuild) printf '%s-immich-db\n' "${ENV}" ;;
+        dev | prod | qa | rebuild) printf '%s-immich-db\n' "${ENV}" ;;
     esac
     case "${ENV}" in
         dev | prod | qa | rebuild) printf '%s-keycloak-db\n' "${ENV}" ;;
