@@ -3,3 +3,4 @@
 date	what	affected hosts	window	effect
 2026-12-30	Immich server moved from qa-work-04 to qa-work-03 (merge of the change still pending)	pve5, pve6	before A	none
 2026-12-30	qa control plane unstable about 23:40 to 23:49 CET: etcd slow, apiserver killed (exit 137) once, controller-manager and scheduler lost leader election, many pods restarted; cause not determined, repeated etcd health check failures in the node log since 2026-12-29	pve4, qa	before A	none; if it recurs inside a window, log it and consider excluding the day
+2027-01-01	import of Immich data into qa, about 22 to 26 h, end expected by 2027-01-03 18:00 CET; qa tracks the sizing branch meanwhile (reported by the sizing work, not measured here)	pve4, pve6, qa	before A	none; samples and edges taken during the import are under import load, not a baseline; log the later switch back to main
