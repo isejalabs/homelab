@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/apps/deployment_v1.json
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-valkey
+spec:
+  template:
+    spec:
+      containers:
+        # prod's own pin: a new pod starts with empty job queues (immich-db README), so it moves with the upgrade
+        # and not on its own
+        - name: valkey
+          image: docker.io/valkey/valkey:9@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d

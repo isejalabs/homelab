@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/batch/cronjob_v1.json
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: immich-db-dump
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          # prod's own pins of the images the dump and restore jobs run, bumped in their own pull request after qa has
+          # run the version (docs/operations/immich-upgrade.md)
+          containers:
+            - name: upload
+              image: public.ecr.aws/aws-cli/aws-cli:2.44.11@sha256:6162148aefc9176c2c8612bd0f6380fbf2ca50b8fe8d0c787a3ff63be155e83a
+          initContainers:
+            - name: dump
+              # pg_dump client: must equal spec.imageName in cluster.yaml of this folder
+              image: ghcr.io/tensorchord/cloudnative-vectorchord:18.6-1.1.1@sha256:c7672bc011351a587cc292a94aac7eeebb593ed2e120077bd9c9944c9467db93
+            - name: fetch-age
+              image: public.ecr.aws/aws-cli/aws-cli:2.44.11@sha256:6162148aefc9176c2c8612bd0f6380fbf2ca50b8fe8d0c787a3ff63be155e83a

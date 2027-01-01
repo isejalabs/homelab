@@ -1,0 +1,13 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: immich
+spec:
+  # prod's own pin of the chart, bumped in its own pull request after qa has run the version
+  # (docs/operations/immich-upgrade.md). `url` repeats base/: Renovate's flux manager reads a pin only with it.
+  ref:
+    digest: sha256:664c0038d5ae6ff0e6cd3852caa0edd48b76a37939cedd29362916edff96bcde
+    tag: 0.14.0
+  url: oci://ghcr.io/immich-app/immich-charts/immich
