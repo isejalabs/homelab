@@ -17,7 +17,7 @@ Why it is built this way is decided in [ADR 0018](../decisions/0018-media-source
 | Steps | [Datasets](#datasets), [permissions](#users-and-permissions), [NFS](#nfs), [Mac access](#access-from-the-mac), [snapshots](#snapshots), [capacity](#capacity), [borgbackup](#borgbackup), [copies of the library](#copies-of-the-library-for-non-prod) |
 | Verify | [Verify](#verify): a pod mounts upload and cache read-write and library and export read-only, a deleted file comes back from a snapshot, a file comes back from the off-site borg repository |
 | Rollback | Disable the NFS share (nothing mounts it any more) or destroy a non-prod dataset. A prod dataset is never destroyed by this procedure; the claims use `Retain`, so deleting Kubernetes objects leaves the data. No other rollback is documented |
-| State | 2026-11-21: datasets, clones and the NFS shares exist for `dev`, `qa` and `rebuild`, the `prod` datasets and shares exist too, the ACL entry for `dev` and `qa`, and Verify 1 passed on `dev` and `qa` (NFSv4.1, `nconnect=4`, `sec=sys`). The `qa` snapshot task exists and the snapshot restore (Verify 2) is being checked, and the on-site borg restore of the `prod` canary passed on 2026-11-21 (the off-site one waits for its host). Not done yet: the borg restore (Verify 3), which needs the borgmatic container restarted first, and the ACL entry on the live library |
+| State | 2026-11-21: datasets, clones and the NFS shares exist for `dev`, `qa` and `rebuild`, the `prod` datasets and shares exist too, the ACL entry for `dev` and `qa`, and Verify 1 passed on `dev` and `qa` (NFSv4.1, `nconnect=4`, `sec=sys`). The `qa` snapshot task exists and the snapshot restore (Verify 2) is being checked, and the on-site borg restore of the `prod` canary passed on 2026-11-21 (the off-site one waits for its host). Not done yet: the borg restore (Verify 3), which needs the borgmatic container restarted first, and [removing Mapall](#why-no-mapall-on-library-and-export) from the `library` and `export` shares (tested on `qa` first) |
 | Last exercised | Not exercised yet. The values were derived from the repository, the Immich documentation and the [September 2026 TrueNAS audit](../audits/2026-09-observability-phase0-truenas-k8s-claude.md); anything marked *verify* has to be confirmed on `fiona` |
 
 ## Design in short
@@ -77,22 +77,27 @@ How Immich uses its volume, for the [Immich unit](../../k8s/apps/media/immich/RE
 
 The account `immich` is a central one (UCS user management), with **UID `10004`**; the Immich pods run with the same user ID, see the [unit README](../../k8s/apps/media/immich/README.md#media-volumes). It has no shell. Access to the media runs through the ACL group **`fs.media-rw`** (GID `20002`), which the account is a member of. For a pure read-only access to the library the group `fs.media-ro` (GID `20003`) would be the matching one; `fs.media-rw` is kept for now because the read-only is enforced by the NFS share, and because Immich may be given write access to the external library later, for example to change `.xmp` sidecar files next to Lightroom Classic, which stays the master of the RAW files. That decision, and the group that follows from it, is part of [#2309](https://github.com/isejalabs/homelab/issues/2309).
 
-- `upload` and `cache`: owner `immich:fs.media-rw`, set with `chown -R` as in the [datasets](#datasets) section. The NFS shares use **Mapall** (`all_squash`, `anonuid=10004`, `anongid=20002`), so every client is mapped to `immich` and `fs.media-rw`, it does not matter which user ID a container runs as, and files on `fiona` are always owned by `immich`.
-- `library` and `export`: they are folders of the dataset `natascha1/data/media`, and the group `fs.media-rw` grants **write** access on that whole dataset. So `immich` can read them through the group, but there is no read-only on the filesystem level: the **NFS share option read-only** (plus the `ro` mount option and `nfs.readOnly` in the `PersistentVolume`) is what keeps Immich from changing them. Syncthing keeps writing the `prod` export as its own user. **The group entry does not work for the mapped user** (seen on `dev` on 2026-11-18: `Permission denied` on `Pictures/orig` and `Pictures/export`, although `fs.media-rw` has full rights in the ACL and is the primary group of the mapped user; the same as in [this forum thread](https://forums.truenas.com/t/nfsv4-acl-group-based-permissions-not-honored-for-mapall-user-nfs-exports-on-scale/68097), reported as NAS-144075, open when checked). The fix is a **named-user entry** for `immich`, inherited by files and folders and applied to what already exists. Done on the clones of `dev` and `qa` on 2026-11-18 (the same for `rebuild`), and the read check then passed on both:
+- `upload` and `cache`: owner `immich:fs.media-rw`, set with `chown -R` as in the [datasets](#datasets) section. The NFS shares of these two use **Mapall** (`all_squash`, `anonuid=10004`, `anongid=20002`), so every client is mapped to `immich` and `fs.media-rw`, it does not matter which user ID a container runs as, and files on `fiona` are always owned by `immich`.
+- `library` and `export`: they are folders of the dataset `natascha1/data/media`, and the group `fs.media-rw` grants **write** access on that whole dataset. So `immich` can read them through the group, but there is no read-only on the filesystem level: the **NFS share option read-only** (plus the `ro` mount option and `nfs.readOnly` in the `PersistentVolume`) is what keeps Immich from changing them. Syncthing keeps writing the `prod` export as its own user. These two shares have **no Mapall**, so that the group entry applies and files synced in later are readable without a `chown` or an ACL change, whoever owns them.
 
-  ```sh
-  nfs4xdr_setfacl -a user:immich:rwxpDdaARWc--s:fd-----:allow /mnt/natascha1/gamma/srv/immich-copy/<env>
-  nfs4xdr_winacl -a clone -rv -p /mnt/natascha1/gamma/srv/immich-copy/<env>
-  ```
+### Why no Mapall on `library` and `export`
 
-  The first command adds the entry to the root of the clone (flags `fd`: inherited by new files and folders), the second applies the inheritable entries of that path to everything below it. On a clone this changes the clone only. For the live library the second command rewrites the ACLs of existing files, so decide before running it on `natascha1/data/media`: a read-only entry (`r-x---a-R-c---`, as `fs.media-ro` has) is enough for the two read-only shares and gives no write right on disk, or the two shares are mapped to the account that owns the files instead of `immich`, which changes no ACL at all.
+With Mapall, `fiona` ignores every group entry of an ACL, so `immich` could only read files that it owns or that carry an entry naming the user (seen on `dev` on 2026-11-18 as `Permission denied`):
+
+- for an `all_squash` client the Linux NFS server sets the mapped user and primary group and [empties the supplementary group list](https://github.com/torvalds/linux/blob/master/fs/nfsd/auth.c);
+- ZFS on Linux matches group entries [against the supplementary list only](https://redirect.github.com/openzfs/zfs/issues/19973), never against the primary group (open upstream).
+
+TrueNAS has [fixed this in its ZFS fork](https://redirect.github.com/truenas/zfs/commit/28b83fc3f5) (NAS-144075, see [the forum thread](https://forums.truenas.com/t/nfsv4-acl-group-based-permissions-not-honored-for-mapall-user-nfs-exports-on-scale/68097)): on the 26 and 27 branches, in no 25.10 release up to 25.10.11 when checked on 2027-01-01.
+
+Without Mapall the server takes the IDs that the client sends. The Immich pods run as `10004` with `fsGroup: 20002`, which makes `fs.media-rw` a supplementary group. A primary group alone (`runAsGroup`) is not enough. The trade-off: anything on an allowed worker can read these two folders as any non-root user ID. Writing stays impossible (read-only share), and `root` stays squashed.
+
 - ACL type: a thread on 25.10 reports ownership problems on datasets with the `SMB/NFSv4` ACL type ([forum](https://forums.truenas.com/t/permissions-for-user-group-from-nfsv4-acls-are-ignored-when-mounting-shares-via-nfsv4/64362)); the new `fiona2` datasets are plain ZFS datasets with the default ACL type. The existing datasets keep their ACL type.
 
 ## NFS
 
 Services → NFS: enable **NFSv4** (NFSv3 may stay on for other clients) and switch **Require Kerberos for NFSv4 off**. While it is on, TrueNAS exports every share with `sec=krb5` whatever the share says, and the `sec=sys` mounts of the nodes fail with `Operation not permitted`. With it off, the shares that have their own security setting fall back to that one, so check the other shares with `exportfs -v` afterwards. The NFS service has to be restarted after the change, and a local test mount on `fiona` needs the loopback address in the share's hosts. Talos mounts NFS from its kubelet image, so no system extension is required ([Talos storage guide](https://docs.siderolabs.com/kubernetes-guides/csi/storage): "The NFS client is part of the kubelet image maintained by the Talos team"); NFSv4 does not use the separate lock daemon that NFSv3 needs (*verify* on the first mount). The `PersistentVolume`s mount with `nfsvers=4.1,hard,noatime,nconnect=4`: `hard` so that a NAS outage stalls the pod instead of returning I/O errors to Immich in the middle of a write, `nconnect=4` for parallel connections (*verify* that the node kernel accepts it; drop it if the mount fails). The server name in the volumes is `fiona.home.iseja.net`, which the nodes have to resolve through their DNS (*verify*).
 
-One share per path in the [datasets table](#datasets), Shares → NFS → Add, path `/mnt/<dataset>` (for the library and the export the folder `Pictures/orig` or `Pictures/export`, inside the cloned dataset for the copies). Settings that are the same for every share: **Security `SYS`**, **Maproot** empty, **Mapall user `immich` and group `fs.media-rw`** (in `/etc/exports`: `all_squash,anonuid=10004,anongid=20002`; set on all shares of `dev` and `qa`), share enabled. The clients are listed as **Hosts**, never as a whole network: an export lists exactly the worker nodes of one environment (a pod only ever runs on a worker, and the kubelet of that node does the mount), and all six worker slots of the address scheme (`4` to `9`, see [`reference/environments.md`](../reference/environments.md#environment-id)), also those without a VM yet, so adding a worker needs no change on `fiona`.
+One share per path in the [datasets table](#datasets), Shares → NFS → Add, path `/mnt/<dataset>` (for the library and the export the folder `Pictures/orig` or `Pictures/export`, inside the cloned dataset for the copies). Settings that are the same for every share: **Security `SYS`**, **Maproot** empty, share enabled. **Mapall** is set on `upload` and `cache` only: user `immich` and group `fs.media-rw` (in `/etc/exports`: `all_squash,anonuid=10004,anongid=20002`). `library` and `export` have [no Mapall](#why-no-mapall-on-library-and-export). The clients are listed as **Hosts**, never as a whole network: an export lists exactly the worker nodes of one environment (a pod only ever runs on a worker, and the kubelet of that node does the mount), and all six worker slots of the address scheme (`4` to `9`, see [`reference/environments.md`](../reference/environments.md#environment-id)), also those without a VM yet, so adding a worker needs no change on `fiona`.
 
 | Environment | Hosts (worker slots 4 to 9) | `upload`, `cache` | `library`, `export` |
 | --- | --- | --- | --- |
@@ -118,18 +123,31 @@ midclt call sharing.nfs.query | jq -r --arg e "$ENV" '.[] | select(.path | test(
   while read -r id; do midclt call sharing.nfs.update "$id" "{\"hosts\": $HOSTS}"; done
 ```
 
-Check the result against the settings in this section: `midclt call sharing.nfs.query | jq '.[] | select(.path | test("/immich")) | {id, path, hosts, ro, mapall_user, mapall_group, security}'`. A read-only flag or a missing Mapall on one share is easy to overlook, and a library share without `ro` is a share with write access (change it with `midclt call sharing.nfs.update <id> '{"ro": true}'`).
+Check the result against the settings in this section: `midclt call sharing.nfs.query | jq '.[] | select(.path | test("/immich")) | {id, path, hosts, ro, mapall_user, mapall_group, security}'`. A wrong read-only flag or Mapall on one share is easy to overlook, and a library share without `ro` is a share with write access (change it with `midclt call sharing.nfs.update <id> '{"ro": true}'`).
 
-The four shares of `prod` (the live library and export need the ACL entry from [users and permissions](#users-and-permissions) first, or they list as `Permission denied`):
+The four shares of `prod` (`library` and `export` are created without Mapall, so the live ACLs stay as they are):
 
 ```sh
 HOSTS='["10.7.8.184","10.7.8.185","10.7.8.186","10.7.8.187","10.7.8.188","10.7.8.189"]'
-create() { midclt call sharing.nfs.create "{\"path\": \"$1\", \"comment\": \"$2\", \"hosts\": $HOSTS, \"ro\": $3, \"mapall_user\": \"immich\", \"mapall_group\": \"fs.media-rw\", \"security\": [\"SYS\"], \"enabled\": true}"; }
-create /mnt/natascha1/data/srv/immich/upload "prod immich upload" false
-create /mnt/fiona2/gamma/srv/immich/prod/cache "prod immich cache" false
+# create <path> <comment> <read-only> [extra JSON members]
+create() { midclt call sharing.nfs.create "{\"path\": \"$1\", \"comment\": \"$2\", \"hosts\": $HOSTS, \"ro\": $3, \"security\": [\"SYS\"], \"enabled\": true${4:+, $4}}"; }
+MAPALL='"mapall_user": "immich", "mapall_group": "fs.media-rw"'
+create /mnt/natascha1/data/srv/immich/upload "prod immich upload" false "$MAPALL"
+create /mnt/fiona2/gamma/srv/immich/prod/cache "prod immich cache" false "$MAPALL"
 create /mnt/natascha1/data/media/Pictures/orig "prod immich image library" true
 create /mnt/natascha1/data/media/Pictures/export "prod immich rendition" true
 ```
+
+To remove Mapall from the existing `library` and `export` shares of an environment (they are the two with `immich-copy` in the path):
+
+```sh
+ENV=qa
+midclt call sharing.nfs.query | jq -r --arg e "$ENV" '.[] | select(.path | test("/immich-copy/" + $e + "/")) | .id' |
+  while read -r id; do midclt call sharing.nfs.update "$id" '{"mapall_user": null, "mapall_group": null}'; done
+exportfs -v | grep -A1 "immich-copy/$ENV/"
+```
+
+Expected: both exports are `ro` with `root_squash` and without `all_squash`. To go back, update the same shares with `{"mapall_user": "immich", "mapall_group": "fs.media-rw"}`.
 
 The live `prod` library and export are exported **read-only to the `prod` workers only**. The `qa`, `dev` and `rebuild` shares point at the copies, so no non-prod cluster has any path to the live library or to `prod` upload data. If the live library already has an NFS share, check that the new share of the `orig` folder is accepted next to it (TrueNAS may warn about shares of nested paths; *verify*).
 
@@ -217,7 +235,7 @@ These are the acceptance criteria of [#2144](https://github.com/isejalabs/homela
    kubectl --context admin@dev-homelab delete -f k8s/test/storage/test-nfs-immich-media.yaml
    ```
 
-   Expected: `OK` for `upload` and `cache` writable, and for `library` and `export` both `read-only` and `readable`, and the `mount` lines show `nfs4` with `ro` on the two read-only ones. A `FAIL ... not readable` on a read-only volume means the mapped user `immich` cannot read the files: see [permissions](#users-and-permissions). A pod stuck in `ContainerCreating` is a mount problem: `kubectl describe pod` shows the NFS error (export hosts, firewall, name resolution).
+   Expected: `OK` for `upload` and `cache` writable, and for `library` and `export` both `read-only` and `readable`, and the `mount` lines show `nfs4` with `ro` on the two read-only ones. A `FAIL ... not readable` on a read-only volume means that `immich` cannot read the files: see [permissions](#users-and-permissions). A pod stuck in `ContainerCreating` is a mount problem: `kubectl describe pod` shows the NFS error (export hosts, firewall, name resolution).
 2. **Restore a deleted file from a snapshot.** On `fiona`, with a `qa` snapshot task running (or a manual snapshot); the snapshot is of the dataset `fiona2/gamma/srv/immich/qa`, so the file is found below `upload/` in it:
 
    ```sh
@@ -254,12 +272,13 @@ These are the acceptance criteria of [#2144](https://github.com/isejalabs/homela
 
 ## Open owner inputs
 
-Decided and confirmed by the owner (2026-11-18 and 2026-11-21): the dataset layout, the user `immich` (`10004`) and the group `fs.media-rw` (`20002`) with Mapall on the shares, `borgmatic` backing up `/mnt/natascha1/data` recursively, the Mac not mounting the media (Syncthing, see [Mac access](#access-from-the-mac)), snapshots (`qa` task created, `prod` covered by the recursive tasks of `natascha1/data`). What is left:
+Decided and confirmed by the owner (2026-11-18 and 2026-11-21): the dataset layout, the user `immich` (`10004`) and the group `fs.media-rw` (`20002`) with Mapall on the `upload` and `cache` shares, `borgmatic` backing up `/mnt/natascha1/data` recursively, the Mac not mounting the media (Syncthing, see [Mac access](#access-from-the-mac)), snapshots (`qa` task created, `prod` covered by the recursive tasks of `natascha1/data`). What is left:
 
-1. **The four `prod` shares and the ACL entry on the live library:** see [creating and changing the shares](#creating-and-changing-the-shares-from-the-shell) and [users and permissions](#users-and-permissions); the live library needs the decision on a read-only entry or a mapping to the file owner first.
-2. **Group and write access for the external libraries:** `fs.media-rw` or `fs.media-ro`, and whether Immich gets write access for `.xmp` sidecars, decided with [#2309](https://github.com/isejalabs/homelab/issues/2309).
-3. **Pool capacity** of `natascha1` (`prod` upload growth, snapshots, the origin snapshot pinned by the clones); `fiona2` has about 1.8 TB, which is enough (see the warning under [capacity](#capacity)).
-4. **Restore checks:** the snapshot restore (Verify 2) and the borg restore (Verify 3) prove the protection; Verify 3 also proves that the backup contains `natascha1/data/srv/immich` with the files of a child dataset, not an empty directory.
+1. **The four `prod` shares:** see [creating and changing the shares](#creating-and-changing-the-shares-from-the-shell).
+2. **Mapall removal:** test on `qa` with files that `immich` does not own, then apply to `dev` and `rebuild`.
+3. **Group and write access for the external libraries:** `fs.media-rw` or `fs.media-ro`, and whether Immich gets write access for `.xmp` sidecars, decided with [#2309](https://github.com/isejalabs/homelab/issues/2309).
+4. **Pool capacity** of `natascha1` (`prod` upload growth, snapshots, the origin snapshot pinned by the clones); `fiona2` has about 1.8 TB, which is enough (see the warning under [capacity](#capacity)).
+5. **Restore checks:** the snapshot restore (Verify 2) and the borg restore (Verify 3) prove the protection; Verify 3 also proves that the backup contains `natascha1/data/srv/immich` with the files of a child dataset, not an empty directory.
 
 ## Related
 

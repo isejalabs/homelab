@@ -40,6 +40,10 @@ spec:
         - name: export
           mountPath: /mnt/export
   restartPolicy: Never
+  # the library and export shares have no Mapall: ZFS matches group ACL entries against supplementary groups only
+  securityContext:
+    supplementalGroups:
+      - 20002
   volumes:
     - name: upload
       persistentVolumeClaim:
