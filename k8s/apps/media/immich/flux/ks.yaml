@@ -6,6 +6,7 @@ metadata:
   name: &name immich
   # registered through the Flux set `qa-soaking` (k8s/bootstrap/cluster/flux/sets/qa-soaking) and in prod's own
   # composition (k8s/bootstrap/cluster/flux/envs/prod)
+  namespace: flux-system
 spec:
   interval: 1h
   path: ./k8s/apps/media/immich/base
