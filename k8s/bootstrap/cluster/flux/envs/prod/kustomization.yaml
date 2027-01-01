@@ -9,4 +9,8 @@ resources:
   - ../../sets/standing
   - ../../../../../apps/home-automation/zigbee2mqtt/flux
   - ../../../../../apps/home-automation/zigbee2mqtt-auth/flux
+  # Immich with its database, here in prod's own composition; dev, qa and rebuild get it through sets/qa-soaking. Not
+  # through sets/standing: that set would give the pods its priority class, and Immich has to stay below everything.
+  - ../../../../../apps/media/immich/flux
+  - ../../../../../apps/media/immich-db/flux
   - ../../../../../infra/longhorn-system/longhorn-auth/flux

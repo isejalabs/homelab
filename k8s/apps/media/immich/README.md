@@ -7,7 +7,7 @@ Immich is the photo and video archive that replaces Lightroom Mobile for phone u
 | | |
 | --- | --- |
 | Namespace | `immich` |
-| Runs in | `dev`, `qa`, `rebuild` (Flux set `qa-soaking`); `prod` follows with the promotion ([#2149](https://github.com/isejalabs/homelab/issues/2149)), which moves the unit out of that set |
+| Runs in | `dev`, `qa`, `prod`, `rebuild` (Flux set `qa-soaking`); `prod` through its own composition ([#2149](https://github.com/isejalabs/homelab/issues/2149)) |
 | Installed via | the official Immich Helm chart (`HelmRelease` `immich` from the OCI repository `ghcr.io/immich-app/immich-charts/immich`) plus raw manifests: four static NFS `PersistentVolume`s and their claims (no CSI driver), the `HTTPRoute`, a `PriorityClass`, a `LimitRange` and a `ResourceQuota`; the namespace comes from [`immich-db`](../immich-db/README.md) |
 | Flux Kustomization | `immich`, depends on `immich-db` |
 
@@ -37,7 +37,7 @@ The allows of the server and the machine learning pod are in [`base/networkpolic
 
 ## Authentication
 
-In `dev` and `qa` (and in the `prod` overlay, which is not registered yet) people sign in with Keycloak, realm `iseja`; the settings, decisions and the account procedure are in [`immich-sso.md`](../../../../docs/identity/immich-sso.md) ([#1768](https://github.com/isejalabs/homelab/issues/1768)). The component [`immich-sso`](../../../components/apps/immich-sso/README.md) adds the OIDC settings and the client secret; `rebuild` has no Keycloak and keeps the **interim** local accounts with a password. In short:
+In `dev`, `qa` and `prod` people sign in with Keycloak, realm `iseja`; the settings, decisions and the account procedure are in [`immich-sso.md`](../../../../docs/identity/immich-sso.md) ([#1768](https://github.com/isejalabs/homelab/issues/1768)). The component [`immich-sso`](../../../components/apps/immich-sso/README.md) adds the OIDC settings and the client secret; `rebuild` has no Keycloak and keeps the **interim** local accounts with a password. In short:
 
 - **Local administrator**: registered at the first start of an instance, password in the password manager. `passwordLogin` stays enabled, so it is also the break-glass. The first visit to a fresh instance asks to register the administrator and anyone who can reach the URL can do that: do it right after the first start, the environments are reachable inside the LAN only.
 - **Everyone else** signs in with Keycloak. `autoRegister` is off: an administrator creates each account (the e-mail address of the directory account, a **storage label** equal to the short name of the person, for example `bob`, which puts the uploads into their own folder under the upload dataset, ADR 0018 rule 4), and the first SSO login links it. The shared `household` account owns the external libraries and has no label; it is a local account. The storage template is enabled in the settings ([Settings in git](#settings-in-git)), so every upload follows it from the first one.
@@ -134,7 +134,7 @@ How the pods use them (all in [`base/helmrelease.yaml`](base/helmrelease.yaml)):
 - The upload volume is mounted at `/data` and the cache volume twice on top of it, with `subPath: thumbs` and `subPath: encoded-video`. The two external libraries are mounted with `readOnly: true` at `/external/library` and `/external/export`, and **never at another path later**: Immich stores the path of every asset, a moved path is a deleted asset plus a new one.
 - `/cache` of the server is a temporary volume on the node's local disk (`emptyDir`, key `app-cache`) for data Immich can download again ([v4 migration guide](https://immich.app/blog/v4-migration)). It is not the `immich-cache` claim, which holds thumbnails and encoded video and takes the chart's own key `cache`.
 - Immich writes a hidden `.immich` file into each of its folders and reports a missing mount; `IMMICH_IGNORE_MOUNT_CHECK_ERRORS` is not set and must not be.
-- The unit is not in `prod` yet: with [#2149](https://github.com/isejalabs/homelab/issues/2149) it moves from `qa-soaking` into `prod`'s own composition ([`envs/prod`](envs/prod/kustomization.yaml) already has the real paths).
+- `prod` lists the unit in its own composition ([`flux/envs/prod`](../../../bootstrap/cluster/flux/envs/prod/kustomization.yaml), [#2149](https://github.com/isejalabs/homelab/issues/2149)); its real paths are in [`envs/prod`](envs/prod/kustomization.yaml).
 
 ## Upstream
 
