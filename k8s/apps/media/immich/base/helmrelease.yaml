@@ -17,8 +17,8 @@ spec:
     defaultPodOptions:
       automountServiceAccountToken: false
       priorityClassName: immich
-      # The `immich` account on fiona (central user management) and its group `fs.media-rw`: the NFS shares map every
-      # client to them, so this only keeps what `ls` shows consistent (docs/operations/immich-media-storage.md).
+      # The `immich` account on fiona (central user management) and its group `fs.media-rw`. Keep `fsGroup`: it makes
+      # the group supplementary, which the read-only NFS shares need (docs/operations/immich-media-storage.md).
       securityContext:
         fsGroup: 20002
         fsGroupChangePolicy: OnRootMismatch
