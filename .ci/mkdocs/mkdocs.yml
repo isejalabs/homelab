@@ -143,6 +143,7 @@ nav:
   - Working with mise: docs/operations/mise.md
   - App storage variables: docs/operations/app-storage.md
   - Immich media storage on fiona: docs/operations/immich-media-storage.md
+  - Immich upgrade and rollback: docs/operations/immich-upgrade.md
   - Project board statuses: docs/operations/project-board.md
   - WireGuard hub on srv3: docs/operations/wireguard-srv3.md
 - Runbooks:

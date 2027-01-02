@@ -11,7 +11,12 @@ resources:
 
 # Export paths on the NAS `fiona`, see docs/operations/immich-media-storage.md for the datasets behind them. The live library is exported read-only, the
 # unit is registered in prod with the promotion (#2149).
+#
+# Server and machine learning resources, the LimitRange and the ResourceQuota are the values of base/: they are waiting
+# for the sizing result of issue 2147 and get their prod patches from it.
 patches:
+  - path: helm-images.yaml
+  - path: ocirepository.yaml
   - patch: |-
       - op: replace
         path: /spec/dataFrom/0/extract/key

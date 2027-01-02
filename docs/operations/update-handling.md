@@ -140,6 +140,12 @@ Limitations:
 - The 7 days count from the **upstream release date**, not from when `qa` ran the version, as for unbound. The manual merge is what ties `prod` to a version that has actually run in `qa`.
 - Renovate's default `minimumReleaseAgeBehaviour` is `timestamp-required`: a version whose datasource provides no release timestamp never counts as old enough, so no prod PR opens for it. That fails closed, but it can stall silently; check the Dependency Dashboard if a prod PR is missing a week after a release. Not verified per datasource yet, check the first prod PRs after promotion.
 
+#### Staged rollout: Immich
+
+Immich and its database are gated by `qa` in the same way ([#2149](https://github.com/isejalabs/homelab/issues/2149)): `prod` pins the chart, both images, the PostgreSQL image, Valkey and the dump job's images under `envs/prod/`, and [`staged-rollout.json5`](../../.github/renovate/staged-rollout.json5) holds those updates for 7 days, without automerge. Database migrations are one-way, so the procedure, including the rollback, is its own page: [Immich upgrade and rollback](immich-upgrade.md).
+
+An update from a registry without release timestamps (`ghcr.io`) never counts as 7 days old. It stays in the Dependency Dashboard under *Pending Status Checks* until someone ticks its checkbox, which is how the owner promotes a version after `qa` ran it.
+
 ## Handling special apps and environments
 
 Some packages have a non-standard update strategy — see the table below. Two environments also get special treatment baked into the mergify/renovate rules themselves, beyond the generic `env:prod` carve-out above (a full description of each environment's purpose lives in [`environments.md`](../architecture/environments.md#what-each-environment-is-for); this section covers only the update-handling-specific behavior):
@@ -163,6 +169,7 @@ The packages in the table below are `pinWatch` candidates: pinned in every envir
 | `lychee` | One version skipped | 0.25.0 ships no `aarch64-apple-darwin` binary, so `mise lock` cannot lock it for Apple Silicon; [`pin-versions.json5`](../../.github/renovate/pin-versions.json5) excludes that version only, so a later release is proposed again. |
 | `docker.io/mongo` | Pin minor | Pinned to `<=8.0` for unifi-controller compatibility (and to avoid noisy no-op minor bumps); `head`/`poc` track `>=8.0`. |
 | `docker.io/madnuttah/unbound` | Staged, 3-day age gate for prod | `qa` and other environments take new releases from `base/` immediately; prod pins its own image and only gets a PR once the release is 3 days old — see [Staged rollout: unbound](#staged-rollout-unbound). |
+| Immich chart and images, database, Valkey and dump job images | Staged in `prod`, manual, 7-day age gate | `dev`, `qa` and `rebuild` take new releases from `base/`; `prod` pins its own — see [Staged rollout: Immich](#staged-rollout-immich). |
 | Keycloak operator, CloudNativePG chart, database and Keycloak images | Staged in `prod`, manual, 7-day age gate | `dev`, `qa` and `rebuild` take new releases from `base/`; `prod` pins its own versions and gets a separate PR that waits 7 days and needs a manual merge — see [Staged rollout: Keycloak and CloudNativePG](#staged-rollout-keycloak-and-cloudnativepg). |
 | `siderolabs/talos` | Manual | No automated updates — applied manually via terragrunt, same reasoning as the Terraform module above. To roll out a version, follow [`talos-upgrade.md`](talos-upgrade.md). |
 

@@ -144,7 +144,7 @@ The drill proves the procedure end to end and records how long it takes. Owner-c
 
 ## Upgrading
 
-**Before every Immich, PostgreSQL or VectorChord version change take a dump** ([Daily tasks](#daily-tasks)), wait for the job to complete and check the object in the bucket. The newest 14 are kept, so a pre-upgrade dump is pruned after two weeks of daily dumps; copy it aside if the change is to be rolled back later. Also check that Immich's own dump of the same day exists in *Administration > Maintenance*.
+The order of an Immich upgrade across `qa` and `prod`, and the rollback, are in [`immich-upgrade.md`](../operations/immich-upgrade.md). **Before every Immich, PostgreSQL or VectorChord version change take a dump** ([Daily tasks](#daily-tasks)), wait for the job to complete and check the object in the bucket. The newest 14 are kept, so a pre-upgrade dump is pruned after two weeks of daily dumps; copy it aside if the change is to be rolled back later. Also check that Immich's own dump of the same day exists in *Administration > Maintenance*.
 
 ### Immich
 
