@@ -4,7 +4,7 @@ status: current
 
 # Monitoring thresholds
 
-**Status:** current as of 2026-10-25, Kubernetes node root filesystem rule updated on 2027-01-01. Read from the live `prod` Checkmk site (`monitoring2`) over read-only SSH and the Proxmox hosts (`qm config`, `pve4`/`pve5`) on that date; the rules below were created or changed through the Checkmk REST API with the `terraform` automation user. They are click-ops-style rules without Terraform code (the provider has no module for these rulesets, see [ADR 0015](../decisions/0015-checkmk-configuration-as-code.md)), so this page is the written record: if it and the live site disagree, the site wins and this page is stale.
+**Status:** current as of 2026-10-25, Kubernetes node root filesystem rule updated on 2027-01-01, Longhorn rules added on 2027-01-02. Read from the live `prod` Checkmk site (`monitoring2`) over read-only SSH and the Proxmox hosts (`qm config`, `pve4`/`pve5`) on that date; the rules below were created or changed through the Checkmk REST API with the `terraform` automation user. They are click-ops-style rules without Terraform code (the provider has no module for these rulesets, see [ADR 0015](../decisions/0015-checkmk-configuration-as-code.md)), so this page is the written record: if it and the live site disagree, the site wins and this page is stale.
 
 **Tracking:** [#1847](https://github.com/isejalabs/homelab/issues/1847), umbrella [#71](https://github.com/isejalabs/homelab/issues/71). Site inventory: [`monitoring-sites.md`](monitoring-sites.md); notification settings: [`monitoring-notifications.md`](monitoring-notifications.md).
 
@@ -18,6 +18,8 @@ Thresholds that were tuned because the alert did not match a real fault, the rea
 | File systems (used space and growth) | `/` (all hosts except `pve5`), rule `e6eee1a8-0ba3-427f-ba66-6527d3d9430a` | `magic` 0.95, `magic_normsize` 1 GiB (was 0.9 and the default 20 GiB), trend unchanged | (edited) | [Size-scaled levels](#filesystem-levels) |
 | File systems (used space and growth) | `k8s/nodes`, item `^/$` | `levels` 86 / 91 %, `magic` 1.0, `trend_timeleft` 0 / 0 (no time-left alerts) | `633b494a-871d-4289-8378-41115c527feb` | [Kubelet garbage collection](#kubernetes-node-root-filesystem) |
 | Memory and swap usage on Linux | `k8s/nodes` | `levels_committed` ignore | `e8ac31fb-7bba-49aa-b5af-dbb269be1ee7` | Existing since 2026-10-17, see [below](#committed-memory) |
+| File systems (used space and growth) | `misc`, the three Longhorn API hosts, item `.*/var/mnt/longhorn$` | `trend_timeleft` 0 / 0 (no time-left alerts) | `ae2d3563-4ce7-496f-87b7-172972ef19e5` | [Longhorn disks](#longhorn-disks) |
+| Disabled services | `misc`, the `dev` and `qa` Longhorn API hosts, `Longhorn disk (dev\|qa)-work-04\..* health$` | disabled | `603dbf55-06ab-4014-a4c2-60c790e569db` | [Longhorn disks](#longhorn-disks) |
 
 For a rule of this ruleset the "Services" condition matches the **item** (`/`), not the service description (`Filesystem /`): the first version of the node rule used `^Filesystem /$` and silently matched nothing.
 
@@ -76,6 +78,14 @@ Under the old levels `qa-ctrl-02 /` flapped around its WARN level of 77.4 %: 209
 **No time-left alerts (2027-01-01, [#2763](https://github.com/isejalabs/homelab/issues/2763)).** The node rule also sets `trend_timeleft` to 0 / 0 hours, which overrides the 15 / 10 weeks of the general rule, so in practice only the usage levels alert. The trend itself stays in the output and in the graph. The linear forecast ignores image garbage collection: `/` is filled mostly by unpacked container images, many of them old versions that no pod uses, and it was CRIT on four workers at 72 to 81 % used with "18 to 37 days left". After the change all 14 node services were OK. Image garbage collection keeps its defaults (`imageMaximumGCAge` off): unused images are removed once the disk is 85 % full, until it is back at 80 %, which is just below the WARN level of 86 %. A short WARN between two collection runs is possible.
 
 The 6 GiB control-plane disks had little room: 78 % used is 0.9 GiB below the WARN level. `ctrl_disk_size` is raised to 10 GiB ([#1909](https://github.com/isejalabs/homelab/issues/1909), [#1908](https://github.com/isejalabs/homelab/issues/1908)); the steady state of about 4.6 GiB is then about 46 % once a node is rolled out.
+
+## Longhorn disks
+
+The disks at `/var/mnt/longhorn` are monitored on one API-only host per environment (`dev`, `qa`, `prod`), with a used space, a `scheduled` and a `health` service per disk ([`checkmk-longhorn-monitoring.hcl`](../../terragrunt/_envcommon/checkmk-longhorn-monitoring.hcl)).
+
+**No time-left alerts (2027-01-02, [#2763](https://github.com/isejalabs/homelab/issues/2763)).** Volumes are added in steps, so a linear forecast fits badly: six services were WARN or CRIT at under 57 % used. Only the usage levels alert now (about 83 / 91 %, size-scaled). Unlike the node root filesystem, nothing cleans these disks up: at the fastest growth seen, a disk goes from WARN to full in about two weeks. The item is `<node> <path>` and the pattern is anchored at its start, hence the leading `.*`; it covers the used space and the `scheduled` service.
+
+**No health check for the on-demand workers.** `dev-work-04` and `qa-work-04` hold no replicas (scheduling off on purpose), so their `health` service was WARN while they ran and CRIT while off. The check stays on all other disks, and the capacity services of these two stay.
 
 ## Polina
 
