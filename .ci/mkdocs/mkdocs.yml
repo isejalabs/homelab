@@ -329,3 +329,4 @@ nav:
     - "2026-10 · Checkmk site consolidation plan": docs/plans/2026-10-checkmk-consolidation.md
     - "2026-10 · Identity and web SSO — independent design pass": docs/plans/2026-10-identity-claude.md
     - "2026-11 · Observability plan (reconciled)": docs/plans/2026-11-observability.md
+    - "2026-12 · Proof of concept: kube-prometheus-stack against Checkmk": docs/plans/2026-12-kube-prometheus-stack-poc.md
