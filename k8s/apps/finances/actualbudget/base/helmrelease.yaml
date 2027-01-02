@@ -14,6 +14,32 @@ spec:
         namespace: *name
       version: 1.9.6
   interval: 1h
+  # the chart offers no startupProbe value, and without one the liveness probe (3 x 10 s) kills a slow start
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: *name
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: actualbudget
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: actualbudget
+                        # 60 x 5 s = 300 s. Starts took about 7 s (qa), 14 s (prod) and 25 to over 28 s (rebuild
+                        # from scratch), so this leaves a wide margin; the price is that a hung start is only
+                        # restarted after 5 min. Liveness and readiness start once this probe has succeeded.
+                        startupProbe:
+                          failureThreshold: 60
+                          httpGet:
+                            path: /
+                            port: http
+                          periodSeconds: 5
   values:
     image:
       # track image version separately b/c helm chart version is not always up-to-date with the actual image version
