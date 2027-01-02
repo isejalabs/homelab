@@ -8,4 +8,5 @@ resources:
   - svc.yaml
   - svc-gw.yaml
   - deployment.yaml
+  - pdb.yaml
   - http-route.yaml

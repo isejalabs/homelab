@@ -8,7 +8,7 @@ The [External Secrets Operator](https://external-secrets.io/) (ESO) reads secret
 | --- | --- |
 | Namespace | `external-secrets` |
 | Runs in | all 8 environments (Flux set `minimal`); installed by the bootstrap helmfile after `cilium`, then taken over by Flux |
-| Installed via | HelmRelease, chart from the OCI repository `ghcr.io/external-secrets/charts/external-secrets` ([`base/ocirepository.yaml`](base/ocirepository.yaml)), plus a PodDisruptionBudget and a Grafana dashboard |
+| Installed via | HelmRelease, chart from the OCI repository `ghcr.io/external-secrets/charts/external-secrets` ([`base/ocirepository.yaml`](base/ocirepository.yaml)), plus a Grafana dashboard |
 | Flux Kustomization | `external-secrets`, depends on `infra-ns` |
 
 ## Purpose
@@ -27,7 +27,7 @@ Not exposed.
 ## Updates
 
 - **Chart**: tag and digest in [`base/ocirepository.yaml`](base/ocirepository.yaml). No special Renovate rule: the default flow of [`update-handling.md`](../../../../docs/operations/update-handling.md) applies. The bootstrap helmfile installs the same chart first.
-- The webhook runs with two replicas; leader election timings are relaxed (60 s lease) to write less to etcd.
+- The webhook runs with two replicas, spread over the nodes, with the chart's PodDisruptionBudget (`maxUnavailable: 1`); leader election timings are relaxed (60 s lease) to write less to etcd.
 
 ## Operations
 

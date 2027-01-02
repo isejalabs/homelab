@@ -19,6 +19,9 @@ spec:
     monitoring:
       serviceMonitor:
         enabled: true
+    # maxUnavailable, not minAvailable: environments that run a single replica must still let a node drain
+    podDisruptionBudget:
+      maxUnavailable: 1
     replicaCount: 1
     # the chart's commented example (without its CPU limit); live usage (dev/qa, 2026-12) is 11-13Mi
     resources:
@@ -27,3 +30,12 @@ spec:
       requests:
         cpu: 10m
         memory: 32Mi
+    # prod, qa and rebuild run two replicas: keep them on different nodes when there are enough
+    topologySpreadConstraints:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/instance: snapshot-controller
+            app.kubernetes.io/name: snapshot-controller
+        maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
