@@ -70,11 +70,11 @@ Immich must not starve other workloads, in `dev` with its 4 GiB workers (about 3
 
 | | `qa` | `dev` |
 | --- | --- | --- |
-| Server | requests 250m, 768Mi; limits 3500m, 5Gi in `envs/qa` while the server runs on the bulk-import worker, 3Gi in `base` (2Gi was OOMKilled during transcodes and uploads and 1500m throttled the phone uploads on a 4 vCPU node, [#2147](https://github.com/isejalabs/homelab/issues/2147)) | requests 50m, 1Gi; limits 3 CPU, 2560Mi |
+| Server | requests 250m, 768Mi; limits 3500m, 3Gi (2Gi was OOMKilled during transcodes and uploads and 1500m throttled the phone uploads on a 4 vCPU node, [#2147](https://github.com/isejalabs/homelab/issues/2147)) | requests 50m, 1Gi; limits 3 CPU, 2560Mi |
 | Machine learning | requests 250m, 1Gi; limits 1500m, 3Gi | requests 50m, 1Gi; limits 2 CPU, 2Gi |
-| Quota | requests 2 CPU, 4Gi; memory limits 9Gi (12Gi in `envs/qa`, see above) | requests 1 CPU, 3Gi; memory limits 7Gi |
-| Largest container | 3Gi (5Gi in `envs/qa`) | 2560Mi |
-| Node | any worker; the server on `qa-work-04` in `envs/qa` | server and machine learning on `dev-work-04` |
+| Quota | requests 2 CPU, 4Gi; memory limits 9Gi | requests 1 CPU, 3Gi; memory limits 7Gi |
+| Largest container | 3Gi | 2560Mi |
+| Node | any worker; the server on `qa-work-03` in `envs/qa` (temporary, for the [Prometheus PoC](https://github.com/isejalabs/homelab/issues/2747)) | server and machine learning on `dev-work-04` |
 
 Server and machine learning use the `Recreate` strategy: one replica each, the model cache is a ReadWriteOnce volume, and a second pod during an upgrade would count against the quota. An upgrade is a short outage, accepted for `dev` and `qa`; `prod` revisits it ([#2149](https://github.com/isejalabs/homelab/issues/2149)).
 
