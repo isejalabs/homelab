@@ -161,6 +161,10 @@ From the start of the rollback until everything was `Ready`: 47 min 6 s. **Image
 
 **Effect of the fixes of the first run:** five HelmReleases hit a timed-out install while their images were pulled and each retried by itself 4 min 50 s to 5 min 22 s later ([#2045](https://github.com/isejalabs/homelab/issues/2045) works); `powerdns` failed its kopiur dry-run twice and applied 16 min after the hand-off ([#2046](https://github.com/isejalabs/homelab/issues/2046), cheap with the 1 min retry); Cilium was still upgraded from 1.18 to 1.19 by the helmfile ([#2044](https://github.com/isejalabs/homelab/issues/2044)). A from-scratch create on a normal link (with the Terraform step) is not measured by this run.
 
+### 2027-01-02, `rebuild`: from-scratch create on a normal link ([#2772](https://github.com/isejalabs/homelab/issues/2772))
+
+A from-scratch create including the Terraform step. It took 77 minutes until everything was `Ready` and found that bootstrap used a 1Password item name that no longer existed. Timeline and findings are in [the audit](../audits/2027-01-cluster-rebuild.md).
+
 ## What this doesn't cover yet
 
 - Root-zone DNS recovery if both LXC nameservers are lost — physical infrastructure with no representation in this repo at all (see [`network.md`](../architecture/network.md#physical-network-opnsense-ucs-and-the-root-nameservers)).
