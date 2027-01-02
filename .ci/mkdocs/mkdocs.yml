@@ -235,6 +235,7 @@ nav:
     - Keycloak operator: k8s/infra/keycloak/keycloak-operator/README.md
     - kopiur: k8s/infra/kopiur-system/kopiur/README.md
     - kopiur repository: k8s/infra/kopiur-system/kopiur-repository/README.md
+    - kube-prometheus-stack (PoC): k8s/infra/o11y/kube-prometheus-stack/README.md
     - kubelet-serving-cert-approver: k8s/infra/kube-system/kubelet-serving-cert-approver/README.md
     - Longhorn classes and jobs: k8s/infra/longhorn-system/longhorn/README.md
     - Longhorn login: k8s/infra/longhorn-system/longhorn-auth/README.md

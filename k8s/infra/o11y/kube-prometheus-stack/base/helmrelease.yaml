@@ -1,0 +1,151 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# PoC (see README.md): the full profile, i.e. the chart defaults apart from what is set here. The trimmed profile is
+# added on top by ../profiles/trimmed. The bootstrap helmfile reads these values too, to extract the CRDs.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &name kube-prometheus-stack
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: *name
+  # the CRDs come from the bootstrap helmfile (k8s/bootstrap/helmfile/crds), Helm must not manage them a second time
+  install:
+    crds: Skip
+  interval: 1h
+  upgrade:
+    crds: Skip
+  values:
+    # Requests and memory limits: the chart sets none. The values are estimates from the PoC plan (Prometheus 0.8 to
+    # 1.5 GiB expected), none measured yet: to be corrected with the figures of window B1.
+    alertmanager:
+      # the chart's default configuration has only the "null" receiver, so nobody is notified
+      alertmanagerSpec:
+        # central pods run on the worker on pve6, so that their load is measurable there
+        nodeSelector: &nodeSelector
+          topology.kubernetes.io/zone: pve6
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 48Mi
+        # both pve6 workers carry a soft taint (qa: bulk-import, dev: on-demand)
+        tolerations: &tolerations
+          - effect: PreferNoSchedule
+            key: bulk-import
+            operator: Exists
+          - effect: PreferNoSchedule
+            key: on-demand
+            operator: Exists
+    grafana:
+      grafana.ini:
+        # no egress beyond the cluster (network policy), so switch off the calls home
+        analytics:
+          check_for_plugin_updates: false
+          check_for_updates: false
+          reporting_enabled: false
+        plugins:
+          preinstall_disabled: true
+      nodeSelector: *nodeSelector
+      persistence:
+        enabled: false
+      resources:
+        limits:
+          memory: 768Mi
+        requests:
+          cpu: 50m
+          memory: 256Mi
+      sidecar:
+        resources:
+          limits:
+            memory: 256Mi
+          requests:
+            cpu: 10m
+            memory: 96Mi
+      testFramework:
+        enabled: false
+      tolerations: *tolerations
+    # Talos does not expose these four without machine-configuration changes, which the PoC does not make
+    kubeControllerManager:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    kubeProxy:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubelet:
+      serviceMonitor:
+        # the chart scrapes cAdvisor every 10s whatever the global scrape interval says
+        cAdvisorInterval: 60s
+    kube-state-metrics:
+      nodeSelector: *nodeSelector
+      resources:
+        limits:
+          memory: 256Mi
+        requests:
+          cpu: 10m
+          memory: 96Mi
+      tolerations: *tolerations
+    prometheus:
+      prometheusSpec:
+        evaluationInterval: 60s
+        nodeSelector: *nodeSelector
+        resources:
+          limits:
+            memory: 3Gi
+          requests:
+            cpu: 100m
+            memory: 1Gi
+        retention: 15d
+        retentionSize: 15GB
+        scrapeInterval: 60s
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              accessModes:
+                - ReadWriteOnce
+              resources:
+                requests:
+                  storage: 20Gi
+              # PoC exception to ADR 0014: Longhorn would copy every write to other hosts and hide the numbers. The
+              # class keeps the volume (Retain), delete it by hand afterwards (README.md).
+              storageClassName: proxmox-csi
+        tolerations: *tolerations
+    prometheus-node-exporter:
+      # runs on every node, control plane included; qa-work-03 has little memory request headroom
+      resources:
+        limits:
+          memory: 64Mi
+        requests:
+          cpu: 10m
+          memory: 24Mi
+    prometheusOperator:
+      admissionWebhooks:
+        patch:
+          nodeSelector: *nodeSelector
+          resources:
+            limits:
+              memory: 128Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          tolerations: *tolerations
+      nodeSelector: *nodeSelector
+      # for the init container and the sidecar of every Prometheus and Alertmanager pod
+      prometheusConfigReloader:
+        resources:
+          limits:
+            memory: 64Mi
+          requests:
+            cpu: 10m
+            memory: 32Mi
+      resources:
+        limits:
+          memory: 256Mi
+        requests:
+          cpu: 20m
+          memory: 96Mi
+      tolerations: *tolerations

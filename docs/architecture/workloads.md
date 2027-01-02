@@ -54,6 +54,7 @@ Every environment gets the **full** infra set — both `minimal` and `optional` 
 | <img src="../assets/icons/gateway-api.svg" width="20" height="20" alt=""> [`gateway`](../../k8s/infra/gateway-api/gateway/) | `gateway-api` | The actual `Gateway`/`HTTPRoute`/`Certificate` resources (see [`network.md`](network.md#gateway-api-cilium-as-the-implementation)) | no | minimal |
 | <img src="../assets/icons/gateway-api.svg" width="20" height="20" alt=""> [`gateway-api-crds`](../../k8s/infra/gateway-api/gateway-api-crds/) | `gateway-api` | Upstream Gateway API CRDs (standard + experimental `TLSRoute`), manifests from a GitHub release, vendored under `base/vendor/` | no | minimal |
 | <img src="../assets/icons/keycloak.svg" width="20" height="20" alt=""> [`keycloak-operator`](../../k8s/infra/keycloak/keycloak-operator/) | `keycloak` | [Keycloak Operator](https://www.keycloak.org/operator/installation), CRDs and manifest from a GitHub release, vendored under `base/vendor/` | no | `standing` |
+| 📈 [`kube-prometheus-stack`](../../k8s/infra/o11y/kube-prometheus-stack/) | `o11y` | [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack), a proof of concept against Checkmk ([#711](https://github.com/isejalabs/homelab/issues/711)) | CRDs only | none ⁵ |
 | <img src="../assets/icons/kopiur.svg" width="20" height="20" alt=""> [`kopiur`](../../k8s/infra/kopiur-system/kopiur/) | `kopiur-system` | [kopiur](https://github.com/home-operations/kopiur) backup/restore operator, kopia-based (see [`storage.md`](storage.md) and [`docs/backup/kopiur-backup-restore.md`](../backup/kopiur-backup-restore.md)) | no | optional |
 | <img src="../assets/icons/kopiur.svg" width="20" height="20" alt=""> [`kopiur-repository`](../../k8s/infra/kopiur-system/kopiur-repository/) | `kopiur-system` | `fiona`, kopiur's `ClusterRepository` pointing at this cluster's S3-compatible NAS, one bucket per environment | no | optional |
 | ✅ [`kubelet-serving-cert-approver`](../../k8s/infra/kube-system/kubelet-serving-cert-approver/) | `kube-system` | [alex1989hu/kubelet-serving-cert-approver](https://github.com/alex1989hu/kubelet-serving-cert-approver), raw manifest from a GitHub release | no | minimal |
@@ -70,9 +71,11 @@ Every environment gets the **full** infra set — both `minimal` and `optional` 
 
 ⁴ `longhorn-auth` is registered per environment in `k8s/bootstrap/cluster/flux/envs/<env>/kustomization.yaml`, in `dev`, `prod` and `qa`: an environment joins once its Keycloak client for the Longhorn proxy exists, see [`longhorn-sso.md`](../identity/longhorn-sso.md#rollout).
 
+⁵ `kube-prometheus-stack` is registered in `k8s/bootstrap/cluster/flux/envs/qa/kustomization.yaml` only, for the duration of the proof of concept.
+
 ### CRDs-only, not actually deployed
 
-[`o11y/grafana-operator`](../../k8s/infra/o11y/grafana-operator/) and [`o11y/kube-prometheus-stack`](../../k8s/infra/o11y/kube-prometheus-stack/) each contain only an `ocirepository.yaml` — no `HelmRelease`, no `flux/` folder, and neither is referenced by either Flux infra set. They exist solely so the bootstrap `crds` helmfile can extract and pre-install their CRDs (`--include-crds --no-hooks`, same mechanism `snapshot-controller`'s CRDs use above). **Neither release is actually running anywhere in this repo today** — if an observability stack (Grafana + Prometheus) gets built out, these are the CRD groundwork already laid for it, not evidence it already exists.
+[`o11y/grafana-operator`](../../k8s/infra/o11y/grafana-operator/) contains only an `ocirepository.yaml` — no `HelmRelease`, no `flux/` folder, and it is referenced by no Flux set. It exists solely so the bootstrap `crds` helmfile can extract and pre-install their CRDs (`--include-crds --no-hooks`, same mechanism `snapshot-controller`'s CRDs use above). **It is not running anywhere in this repo.** [`kube-prometheus-stack`](../../k8s/infra/o11y/kube-prometheus-stack/), whose CRDs the same helmfile installs in every environment, is deployed in `qa` only (table above).
 
 ## Bootstrap install order
 
@@ -85,7 +88,7 @@ cilium
   └─▶ external-secrets ─▶ onepassword-connect
 ```
 
-Everything else in the tables above — `proxmox-csi`, `external-dns`, `gateway-api-crds`, `gateway`, `kubelet-serving-cert-approver`, `common/ns`, `snapshot-controller`'s release itself, `longhorn-core`, `longhorn`, and every app in the first table — is purely Flux-managed from the start; the bootstrap helmfile never touches them (`snapshot-controller`, `grafana-operator`, and `kube-prometheus-stack` are pre-seeded CRDs-only, as noted above).
+Everything else in the tables above — `proxmox-csi`, `external-dns`, `gateway-api-crds`, `gateway`, `kubelet-serving-cert-approver`, `common/ns`, `snapshot-controller`'s release itself, `longhorn-core`, `longhorn`, and every app in the first table — is purely Flux-managed from the start; the bootstrap helmfile never touches them (`snapshot-controller`, `grafana-operator`, and `kube-prometheus-stack` have their CRDs pre-seeded, as noted above).
 
 ## Maintaining this catalog
 

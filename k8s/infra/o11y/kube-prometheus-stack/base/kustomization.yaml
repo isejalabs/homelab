@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# The unit creates its namespace itself instead of registering it in infra/common/ns, which would create it in every
+# environment although only the PoC environments run the stack.
+namespace: o11y
+
+components:
+  # Default deny for ingress and egress (ADR 0022); the allows are in networkpolicy.yaml.
+  - ../../../../components/apps/network-default-deny
+
+resources:
+  - ns.yaml
+  - helmrelease.yaml
+  - networkpolicy.yaml
+  - ocirepository.yaml
