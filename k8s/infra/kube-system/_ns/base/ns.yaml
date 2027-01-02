@@ -5,3 +5,8 @@ metadata:
   name: _
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    pod-security.kubernetes.io/audit: privileged
+    # privileged: Cilium (agent, envoy, operator) needs hostNetwork, hostPath, privileged init containers and NET_ADMIN/SYS_ADMIN; Talos also exempts kube-system in its admission configuration
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: privileged
