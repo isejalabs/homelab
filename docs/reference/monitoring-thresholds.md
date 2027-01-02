@@ -85,7 +85,7 @@ The disks at `/var/mnt/longhorn` are monitored on one API-only host per environm
 
 **No time-left alerts (2027-01-02, [#2763](https://github.com/isejalabs/homelab/issues/2763)).** Volumes are added in steps, so a linear forecast fits badly: six services were WARN or CRIT at under 57 % used. Only the usage levels alert now (about 83 / 91 %, size-scaled). Unlike the node root filesystem, nothing cleans these disks up: at the fastest growth seen, a disk goes from WARN to full in about two weeks. The item is `<node> <path>` and the pattern is anchored at its start, hence the leading `.*`; it covers the used space and the `scheduled` service.
 
-**No health check for the on-demand workers.** `dev-work-04` and `qa-work-04` hold no replicas (scheduling off on purpose), so their `health` service was WARN while they ran and CRIT while off. The check stays on all other disks, and the capacity services of these two stay.
+**No health check for the on-demand workers.** `dev-work-04` and `qa-work-04` hold no replicas (scheduling off on purpose), so their `health` service was WARN while they ran, and CRIT while off (seen on `dev-work-04`). The check stays on all other disks, and the capacity services of these two stay.
 
 ## Polina
 
