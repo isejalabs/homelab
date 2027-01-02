@@ -9,4 +9,6 @@ resources:
   - ../../sets/standing
   - ../../sets/qa-soaking
   - ../../../../../infra/longhorn-system/longhorn-auth/flux
+  # PoC against Checkmk, registered in qa only (see the unit's README)
+  - ../../../../../infra/o11y/kube-prometheus-stack/flux
 

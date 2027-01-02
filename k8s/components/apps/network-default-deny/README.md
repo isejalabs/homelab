@@ -18,5 +18,6 @@ Before that, every workload of the namespace needs its own policy in its unit (`
 ## Namespaces that use it
 
 - `keycloak` ([`_ns/base`](../../../infra/keycloak/_ns/base/kustomization.yaml)), [#1995](https://github.com/isejalabs/homelab/issues/1995)
+- `o11y` ([`kube-prometheus-stack/base`](../../../infra/o11y/kube-prometheus-stack/base/kustomization.yaml), which creates the namespace itself), [#2779](https://github.com/isejalabs/homelab/issues/2779)
 
 The table in [`network.md`](../../../../docs/architecture/network.md#network-policies) lists the namespaces and their allows.
