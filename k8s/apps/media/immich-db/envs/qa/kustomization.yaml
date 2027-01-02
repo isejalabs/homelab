@@ -33,3 +33,22 @@ patches:
     target:
       kind: ExternalSecret
       name: immich-db-backup
+  # TEST ONLY (#2147), not to be merged: during the bulk import the 1 s default timeout of the probes restarted Valkey on a
+  # busy node, which empties the job queues.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: immich-valkey
+      spec:
+        template:
+          spec:
+            containers:
+              - name: valkey
+                livenessProbe:
+                  timeoutSeconds: 5
+                readinessProbe:
+                  timeoutSeconds: 5
+    target:
+      kind: Deployment
+      name: immich-valkey
