@@ -20,5 +20,16 @@
       addLabels: ["updateStrategy:manual"],
       assignees: ["sebiklamar"],
     },
+    {
+      description: "stage the rollout of Immich (#2149): prod pins the chart, both Immich images, the database, Valkey and dump job images under envs/prod/ while base/ (dev, qa, rebuild) takes releases as usual. Database migrations are one-way, so a prod PR is never automerged and waits until the release is at least 7 days old (docs/operations/immich-upgrade.md)",
+      matchFileNames: [
+        "k8s/apps/media/immich/envs/prod/**",
+        "k8s/apps/media/immich-db/envs/prod/**",
+      ],
+      minimumReleaseAge: "7 days",
+      automerge: false,
+      addLabels: ["updateStrategy:manual"],
+      assignees: ["sebiklamar"],
+    },
   ],
 }

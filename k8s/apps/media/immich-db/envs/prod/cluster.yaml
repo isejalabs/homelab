@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: immich-db
+spec:
+  # prod's own pin of the PostgreSQL and VectorChord image, bumped in its own pull request after qa has run the version
+  # (docs/operations/immich-upgrade.md). cronjob-dump.yaml in this folder has to carry the same value: the replacement
+  # in base/kustomization.yaml that keeps the two equal runs before this overlay, so it does not reach the dump job here.
+  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:18.6-1.1.1@sha256:c7672bc011351a587cc292a94aac7eeebb593ed2e120077bd9c9944c9467db93

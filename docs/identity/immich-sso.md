@@ -6,7 +6,7 @@ status: current
 
 Immich signs its users in with OpenID Connect against the realm `iseja` of the identity provider ([ADR 0016](../decisions/0016-identity-and-web-sso.md), point 8). Tracking: [#1768](https://github.com/isejalabs/homelab/issues/1768) (parent), [#2440](https://github.com/isejalabs/homelab/issues/2440) (Keycloak client), [#2441](https://github.com/isejalabs/homelab/issues/2441) (Immich login), [#2442](https://github.com/isejalabs/homelab/issues/2442) (this page), [#2443](https://github.com/isejalabs/homelab/issues/2443) (`prod`). Rollout rules: [#2198](https://github.com/isejalabs/homelab/issues/2198).
 
-**Status (2026-11-22):** the client is applied and the login is verified in `dev` and `qa` (browser and mobile app, plus the local administrator); `prod` follows with the promotion. The decisions below were taken by the owner on 2026-11-22. `dev` and `qa` run Immich, `prod` does not yet ([#2149](https://github.com/isejalabs/homelab/issues/2149)).
+**Status (2026-11-22):** the client is applied and the login is verified in `dev` and `qa` (browser and mobile app, plus the local administrator); `prod` is registered with the promotion, its login not yet checked. The decisions below were taken by the owner on 2026-11-22. `dev`, `qa` and `prod` run Immich; the login in `prod` is checked at its first start ([#2443](https://github.com/isejalabs/homelab/issues/2443)).
 
 ## What Immich can and cannot do
 
@@ -42,7 +42,7 @@ Consequences: the realm requires a second factor for every password login ([`key
 | Client secret | 1Password item `keycloak-oidc-immich-iseja#<env>` (field `password`), delivered by the `ExternalSecret` `immich-oidc`; never in Git |
 | Settings | `immich.configuration.oauth` in the `HelmRelease`, from the shared component [`immich-sso`](../../k8s/components/apps/immich-sso/README.md): issuer, client, scope `openid email profile`, `autoRegister: false`, mobile override. The secret enters through `valuesFrom` (`targetPath` `immich.configuration.oauth.clientSecret`), and the chart renders the file into a **Secret** (`configurationKind: Secret`) instead of a ConfigMap |
 | Network | The server calls the issuer by its public host name, which is a Gateway. The Gateway's Envoy checks the client's egress policy against the route's backend, so [the server's network policy](../../k8s/apps/media/immich/base/networkpolicy.yaml) allows the Keycloak pods on port 8080, not the Gateway ([ADR 0022](../decisions/0022-network-policy-model.md), [#2553](https://github.com/isejalabs/homelab/issues/2553)). Symptom of a missing allow once the namespace is default-deny: the token request fails with an `Access denied` (403) from Envoy, not a timeout |
-| Environments | `dev`, `qa` and the (not yet registered) `prod` overlay include the component; `rebuild` has no Keycloak and keeps the interim password login |
+| Environments | `dev`, `qa` and `prod` include the component; `rebuild` has no Keycloak and keeps the interim password login |
 
 ## Create an account for a person
 
@@ -63,7 +63,7 @@ Consequences: the realm requires a second factor for every password login ([`key
 | --- | --- | --- | --- |
 | `dev` | yes (2026-11-22) | on `main` with the merge | yes, browser login (2026-11-22): a pre-created account links and signs in, an account without an Immich user is refused |
 | `qa` | yes (2026-11-22, applied from `main`) | on `main` | yes (2026-11-22): browser login of a pre-created account, mobile app login, local administrator with password (break-glass) |
-| `prod` | no (with the promotion) | overlay prepared, unit not registered | no |
+| `prod` | yes (applied from `main` before the registration) | on `main` with the merge | not yet |
 
 ## Open points
 

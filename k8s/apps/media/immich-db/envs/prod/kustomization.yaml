@@ -1,0 +1,40 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+components:
+  - ../../../../../components/envs/prod
+
+resources:
+  - ../../base
+  - externalsecret-heartbeat.yaml
+
+patches:
+  - path: cluster.yaml
+  - path: cronjob-dump.yaml
+  - path: valkey.yaml
+  - patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: immich-db-dump
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: upload
+                    env:
+                      - name: BUCKET
+                        value: prod-immich-db
+    target:
+      kind: CronJob
+      name: immich-db-dump
+  - patch: |-
+      - op: replace
+        path: /spec/dataFrom/0/extract/key
+        value: immich-db#prod
+    target:
+      kind: ExternalSecret
+      name: immich-db-backup

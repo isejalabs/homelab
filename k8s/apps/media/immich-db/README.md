@@ -7,7 +7,7 @@ The PostgreSQL database and the Valkey cache that [Immich](https://immich.app/) 
 | | |
 | --- | --- |
 | Namespace | `immich` (created by this unit, `base/ns.yaml`; the Immich unit uses the same namespace and does not create it) |
-| Runs in | `dev`, `qa`, `rebuild` (Flux set `qa-soaking`) |
+| Runs in | `dev`, `qa`, `prod`, `rebuild` (Flux set `qa-soaking`); `prod` through its own composition |
 | Installed via | Custom resource `Cluster` (CloudNativePG), a `Deployment` and a `Service` for Valkey, a `CronJob` for the database dump, an `ExternalSecret` for the backup credentials; the server is created by the [CloudNativePG operator](../../../infra/cnpg-system/cloudnative-pg/README.md) |
 | Flux Kustomization | `immich-db`, depends on `cloudnative-pg`, `longhorn` |
 
@@ -42,7 +42,7 @@ The allows for the namespace's [network policy](../../../../docs/architecture/ne
 
 - **PostgreSQL and VectorChord**: pinned with tag and digest in `spec.imageName` of [`base/cluster.yaml`](base/cluster.yaml); a kustomize replacement copies it into the dump job. The tag is `<PostgreSQL>-<VectorChord>`, for example `18.6-1.1.1`. Renovate proposes minor and patch updates of PostgreSQL 18 and VectorChord 1.x as manual PRs ([`pin-versions.json5`](../../../../.github/renovate/pin-versions.json5)); a PostgreSQL major or a VectorChord 2.x is outside what Immich supports and is not proposed. Procedure: [Upgrading](../../../../docs/backup/immich-database.md#upgrading).
 - **Valkey**: image tag and digest in [`base/valkey.yaml`](base/valkey.yaml), taken from the Immich release's own compose file; the normal Renovate flow ([`update-handling.md`](../../../../docs/operations/update-handling.md)).
-- **Per environment**: `dev`, `qa` and `rebuild` follow `base/`. `prod` is registered with the `prod` promotion of Immich ([#2149](https://github.com/isejalabs/homelab/issues/2149)) and gets its own pins then.
+- **Per environment**: `dev`, `qa` and `rebuild` follow `base/`. `prod` pins its own versions in [`envs/prod`](envs/prod/kustomization.yaml) ([#2149](https://github.com/isejalabs/homelab/issues/2149)).
 
 ## Operations
 
