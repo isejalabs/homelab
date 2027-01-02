@@ -112,3 +112,30 @@ spec:
         - ports:
             - port: "3003"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# The kopiur mover Jobs of the machine learning model cache `immich-ml-cache` (component apps/storage/pvc-no-backup),
+# which run in this namespace: the restore that fills a new volume, and a manual backup. They read from and upload to
+# the repository on fiona and report back to their Snapshot or Restore object.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kopiur-mover
+spec:
+  egress:
+    - toEntities:
+        - kube-apiserver
+    # the S3 endpoint of the ClusterRepository `fiona`
+    # (k8s/infra/kopiur-system/kopiur-repository/base/clusterrepository.yaml); change both together
+    - toFQDNs:
+        - matchName: fiona.home.iseja.net
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/managed-by: kopiur
